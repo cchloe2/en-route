@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sources, crédits et vie privée, En route</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="icons/icone.svg" type="image/svg+xml"><meta name="theme-color" content="#0b4f60">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body class="doc">
+<main class="wrap">
+<p><a href="./">Retour à En route</a></p>
+<h1>Sources, crédits et vie privée</h1>
+<h2>Ce qui est réel, ce qui est estimé</h2>
+<ul>
+<li><b>Itinéraire en voiture (réel)</b> : distance, durée, routes et kilomètres payants calculés par l'IGN sur la BD TOPO, sans trafic. Les trajets entre les villes proposées ont été calculés le <span id="h-rt"></span>, les autres le sont en direct.</li>
+<li><b>Autres routes possibles (réelles)</b> : calculées en direct sur <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> par le moteur Valhalla, hébergé par l'association <a href="https://www.fossgis.de/" target="_blank" rel="noopener">FOSSGIS</a>. Les portions payantes sont retrouvées à partir des données de l'IGN.</li>
+<li><b>Bornes de recharge (réelles)</b> : fichier national des bornes, 50 kW et plus, en accès libre. Les arrêts et leur durée sont estimés d'après ta batterie. Les prix de recharge sont à régler toi-même.</li>
+<li><b>Jours chargés (estimés)</b> : vacances scolaires et jours fériés officiels, combinés au jour de la semaine. Ce n'est pas une mesure du trafic.</li>
+<li><b>Carburant (réel)</b> : prix publiés par les stations et diffusés par l'État, lus en direct à l'ouverture. Seule ta consommation est une hypothèse.</li>
+<li><b>Météo (réelle)</b> : prévisions Open-Meteo jusqu'à 16 jours ; au-delà, moyennes mensuelles <span id="h-cl"></span>.</li>
+<li><b>Temps de train (réel)</b> : trajet le plus rapide, correspondances comprises, d'après les horaires ouverts de la SNCF (<span id="h-tr"></span>). Un autre jour, les trains peuvent changer.</li>
+<li><b>Péages (réels sur la plupart des autoroutes)</b> : tarifs officiels 2026 de <a href="https://www.vinci-autoroutes.com/fr/tarifs-peage-reseaux-vinci-autoroutes" target="_blank" rel="noopener">VINCI Autoroutes</a> et d'<a href="https://www.data.gouv.fr/datasets/tarifs-autoroutes-aprr" target="_blank" rel="noopener">APRR et AREA</a>, gare par gare, pour une voiture sans réduction. Les gares sont retrouvées d'après le tracé. Le reste (Sanef, SAPN, petites sociétés, jonctions entre deux réseaux) est estimé au kilomètre, et signalé par « ≈ ».</li>
+<li><b>Parkings (réels)</b> : emplacements et prix publiés par Paris (Saemes), Lyon, Bordeaux, Toulouse, Nantes, Rennes, Angers et La Rochelle. Ailleurs, seul l'emplacement est connu. Places libres en direct à Nantes, Rennes, Bordeaux, Angers, Strasbourg, Aix et Marseille. Données des villes et d'<a href="https://www.data.gouv.fr/datasets/indigo-open-data-parkings" target="_blank" rel="noopener">Indigo</a>, sous Licence Ouverte ou <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">ODbL</a>.</li>
+<li><b>Meilleure heure de départ (estimée)</b> : calendrier des vacances, heures de pointe, nuit et météo prévue. Ce n'est pas une mesure du trafic.</li>
+<li><b>Prix du train (estimé)</b> : fourchette de 0,06 à 0,18 €/km.</li>
+<li><b>Covoiturage (estimé)</b> : prix au kilomètre selon tes paramètres, temps un peu plus long qu'en voiture.</li>
+<li><b>Fraîcheur</b> : horaires de train, bornes, parkings et tarifs des péages sont mis à jour automatiquement chaque semaine.</li>
+</ul>
+<h2>Le score des destinations</h2>
+<p>Chaque destination accessible dans tes limites reçoit un score qui combine le temps de trajet (plus c'est court, mieux c'est), la météo, le coût et le nombre de tes envies satisfaites. Si la météo t'est égale, son poids est redistribué sur le reste. En mode entre amis, le score récompense surtout l'équité : le trajet le plus long du groupe et l'écart entre la personne la plus proche et la plus éloignée.</p>
+<h2>Tes données</h2>
+<p>Tes réglages et tes trajets restent dans ton navigateur. Les lieux choisis sont envoyés à l'IGN, à FOSSGIS, à Open-Meteo et à Wikipédia pour obtenir les routes, la météo et les visites. Les prénoms des passagers ne quittent jamais ton appareil.</p>
+<h2>Crédits des photos</h2>
+<ul id="credl"></ul>
+</main>
+<script type="module">
+const $=s=>document.querySelector(s),get=f=>fetch("data/"+f).then(r=>r.json()).catch(()=>({})),D=await get("donnees.json");
+$("#h-tr").textContent=D.meta?.train||"non chargés";$("#h-cl").textContent=D.meta?.climat||"";
+const link=(t,u)=>{const a=document.createElement("a");a.textContent=t;a.href=u;a.target="_blank";a.rel="noopener";return a};
+for(const [n,p] of Object.entries(D.photos||{}).sort((a,b)=>a[0].localeCompare(b[0],"fr"))){const l=document.createElement("li"),b=document.createElement("b");b.textContent=n;l.append(b," : ",link(p.t,p.page),`, ${p.by}, `,p.licurl?link(p.lic,p.licurl):p.lic,", recadrée");$("#credl").append(l)}
+$("#h-rt").textContent=(await get("routes.json")).date||"";
+</script>
+</body>
+</html>

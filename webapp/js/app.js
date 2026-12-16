@@ -15,6 +15,11 @@ const deN=n=>n.replace(/^Le /,"du ").replace(/^Les /,"des ").replace(/^Île/,"de
 const fE=e=>Math.round(e)+" €";
 const MODE={train:"Train",car:"Voiture",cov:"Covoiturage"};
 
+// --- trois usages : trouver une idée, préparer un trajet, se retrouver entre amis ---
+const FRESH=!st.fn;
+const setFn=f=>{st.fn=f;st.tab=f==="amis"?"grp":"solo"};
+setFn(st.fn||(st.tab==="grp"?"amis":"idee"));
+
 // --- formulaire ---
 const byName=L=>[...L].sort((a,b)=>a.n.localeCompare(b.n,"fr"));
 const opt=(c,sel)=>`<option value="${c.i}"${c.i===sel?" selected":""}>${esc(label(c))}</option>`;
@@ -23,11 +28,11 @@ const towns=(t,sel)=>`<optgroup label="${t}">${byName(CITIES.slice(0,BASE)).map(
 const cityOpts=sel=>`<option value="?">Autre lieu ou ma position…</option>`+own(sel)+towns("Villes",sel);
 function fillCities(){
   $("#dep").innerHTML=cityOpts(st.dep);
-  $("#to").innerHTML=`<option value="">Propose-moi</option><option value="?">Autre lieu…</option>`+own(trip)+towns("Destinations",trip);
+  $("#to").innerHTML=`<option value="">${st.fn==="amis"?"Non, propose-nous":"Choisis ta destination"}</option><option value="?">Autre lieu…</option>`+own(trip)+towns("Destinations",trip);
   renderPpl();
 }
 $("#mo").innerHTML=`<optgroup label="Week-ends à venir, avec prévisions">`+WEEKENDS.map((w,k)=>`<option value="w${k}">${["Ce week-end","Week-end prochain","Dans deux semaines"][k]}, ${day(w[0],{day:"numeric",month:"short"})}</option>`).join("")+`</optgroup><optgroup label="Plus tard, d'après les moyennes">`+MOIS.map((m,i)=>`<option value="${i}">${cap(m)}</option>`).join("")+`</optgroup>`;
-$("#mo").value=st.wk!==null?"w"+st.wk:st.mo;
+$("#mo").value=st.q??(st.wk!==null?"w"+st.wk:st.mo);if($("#mo").selectedIndex<0)$("#mo").selectedIndex=0;
 $("#tags").innerHTML=TAGS.map(t=>`<label><input type="checkbox" value="${t}"${st.tags.includes(t)?" checked":""}>${t[0].toUpperCase()+t.slice(1)}</label>`).join("");
 $("#mh").value=st.mh;$("#bu").value=st.bu;$("#nb").value=st.nb;
 $$("#modes input").forEach(i=>i.checked=st.modes.includes(i.value));
@@ -42,7 +47,8 @@ function renderPpl(){
 }
 
 function read(){
-  {const m=$("#mo").value;st.wk=m[0]==="w"?+m[1]:null;st.mo=st.wk!==null?weekendMonth(st.wk):+m}
+  if(st.fn==="trajet"){const k=DD?WEEKENDS.findIndex(w=>w.includes(DD)):-1;st.wk=k>=0?k:null;st.mo=DD?+DD.slice(5,7)-1:TODAY.getMonth()} // la date exacte remplace « Quand »
+  else{const m=st.q=$("#mo").value;st.wk=m[0]==="w"?+m[1]:null;st.mo=st.wk!==null?weekendMonth(st.wk):+m}
   st.dep=+$("#dep").value;st.mh=+$("#mh").value;st.bu=+$("#bu").value;
   st.nb=Math.max(1,Math.min(7,+$("#nb").value||1));
   st.modes=$$("#modes input:checked").map(i=>i.value);
@@ -161,7 +167,7 @@ function near(S,P0){ // villes du projet à moins de 12 km de la route
   const P=S.flatMap(g=>{const e=Math.max(1,Math.floor(g.p.length/40));return g.p.filter((_,i)=>i%e===0).map((p,i,q)=>({...p,k:g.k0+g.km*i/Math.max(1,q.length-1)}))}),L=S[S.length-1].k0+S[S.length-1].km;
   return CITIES.slice(0,BASE).filter(c=>!P0.includes(c)&&c.dest).map(c=>{let m=99,k=0;for(const p of P){if(Math.abs(p.la-c.la)>.12)continue;const d=hav(c,p);if(d<m){m=d;k=p.k}}return {c,m,k}}).filter(x=>x.m<12&&x.k>25&&x.k<L-20).sort((x,y)=>x.k-y.k);
 }
-const depDay=()=>DD||(st.wk!==null?WEEKENDS[st.wk][0]:null);
+const depDay=()=>DD||(st.fn!=="trajet"&&st.wk!==null?WEEKENDS[st.wk][0]:null);
 const addDays=(d,n)=>{const x=new Date(d+"T12:00");x.setDate(x.getDate()+n);return iso(x)};
 const agoTxt=()=>{const m=Math.round((Date.now()-FUEL.at)/6e4);return FUEL.live&&m<60?(m<2?"à l'instant":`il y a ${m} min`):"le "+new Date(FUEL.at).toLocaleString("fr-FR",{day:"numeric",month:"long",hour:"numeric",minute:"2-digit"})};
 const wiki=t=>"https://fr.wikipedia.org/wiki/"+encodeURIComponent(t.replace(/ /g,"_"));
@@ -308,6 +314,7 @@ function roadbook(C,H,t0,end){ // feuille de route : routes, étapes, recharges,
 }
 
 function renderTrip(){
+  if(st.fn==="trajet")read();formDate();
   const d=CITIES[trip];if(WHO>=st.ppl.length)WHO=0;
   const o=who(),solo=T.on=st.tab==="solo";
   $("#rh").textContent=`${o.n} → ${d.n}`;
@@ -348,7 +355,7 @@ function renderTrip(){
     body=inf+(S.length?`<section id="best"></section>`:"")+path+(S.length?waysHtml(C):"")+bill+(cov||!solo?"":ridersHtml(C))+plein+(isEV()&&!cov&&S.length?plugsHtml():"")+(cov?"":parkHtml(C))+busyHtml(dd,t0,nt)+(S.length?`<section id="sky"></section>`:"")+`<section><h3>Feuille de route</h3>${S.length?roadbook(C,H,t0,end):load}</section>`+halt+bud+see+co+nav;
   }
   const isFav=favAt(o,d)>=0;
-  const acts=`<div class="acts noprint"><button type="button" data-do="fav" aria-pressed="${isFav}">${isFav?"Enregistré":"Enregistrer"}</button><button type="button" data-do="share">Partager</button><button type="button" data-do="print">Imprimer</button><span id="said" role="status"></span></div>`;
+  const acts=`<div class="acts noprint"><button type="button" data-do="fav" aria-pressed="${isFav}">${isFav?"Enregistré":"Enregistrer pour plus tard"}</button><button type="button" data-do="share">Partager</button><button type="button" data-do="print">Imprimer</button><span id="said" role="status"></span></div>`;
   const sk=[o.i,d.i,dd,st.hd,S.length,H.map(h=>h.min)].join("|"),old=$("#sky"),kept=old?.dataset.k===sk?old.innerHTML:"",was=$("#best")?.innerHTML||"",openF=$(".fees")?.open; // la météo déjà affichée reste en place si rien n'a bougé
   $("#trip").innerHTML=tabs0+tabs+acts+body;
   const V=TM==="train"?[]:legs(o,d).flatMap(([a,b],i)=>variants(a,b).filter(v=>v.id!==picked(a,b)).map(v=>({id:v.id,leg:i,S:stepsOf(v),h:roadOf(a,b,v).h})));
@@ -395,14 +402,17 @@ const place=c=>c.own?`${c.lb}@${c.la},${c.lo}`:c.n;
 const tripUrl=()=>{const q=new URLSearchParams({de:place(who()),vers:place(CITIES[trip])});if(st.tab==="solo")for(const s of T.stops)q.append("par",place(CITIES[s.c])+(s.m===30?"":`~${s.m}`));return "#"+q};
 const favAt=(o,d)=>st.fav.findIndex(f=>f.a.lb===label(o)&&f.b.lb===label(d));
 const pack=c=>({n:c.n,lb:label(c),la:c.la,lo:c.lo});
-const favOf=()=>({a:pack(who()),b:pack(CITIES[trip]),s:T.stops.map(s=>({...pack(CITIES[s.c]),m:s.m})),p:T.pas.map(p=>({...p,a:p.a===null?null:label(CITIES[p.a]),b:p.b===null?null:label(CITIES[p.b])})),r:T.back});
+const favOf=()=>({a:pack(who()),b:pack(CITIES[trip]),s:T.stops.map(s=>({...pack(CITIES[s.c]),m:s.m})),p:T.pas.map(p=>({...p,a:p.a===null?null:label(CITIES[p.a]),b:p.b===null?null:label(CITIES[p.b])})),r:T.back,dt:depDay(),hd:st.hd,ar:AR,nb:st.nb});
 function load(f){ // remet les étapes et les passagers d'un trajet enregistré
   const s=(f.s||[]).map(x=>({c:addPlace(x),m:x.m})),at=l=>l===null?null:s.find(x=>label(CITIES[x.c])===l)?.c??null;
   reset({stops:s,pas:(f.p||[]).map(p=>({...p,a:at(p.a),b:at(p.b)})),back:f.r});
+  if(f.dt!==undefined){DD=f.dt&&f.dt>=iso(TODAY)?f.dt:null;AR=f.ar;if(f.hd)st.hd=f.hd;if(f.nb){st.nb=f.nb;$("#nb").value=f.nb}}
+}
+function sync(){ // un trajet enregistré suit les changements de date, d'heure, d'étapes ou de passagers
+  const i=trip!==null&&st.tab==="solo"?favAt(who(),CITIES[trip]):-1;if(i>=0){st.fav[i]=favOf();save();favs()}
 }
 function changed(refetch){ // étapes ou passagers modifiés : l'adresse et le trajet enregistré suivent
-  const i=st.tab==="solo"?favAt(who(),CITIES[trip]):-1;if(i>=0){st.fav[i]=favOf();save();favs()}
-  history.replaceState(null,"",tripUrl());renderTrip();lead();if(refetch)fetchRoute();
+  sync();history.replaceState(null,"",tripUrl());renderTrip();lead();if(refetch)fetchRoute();
 }
 function openTrip(i,o={}){
   trip=i;PLEIN="moy";PARKS={};PKAT=null;PKM={};ONKEY=null;LEG=0;forgetPicks();if(!o.keep){TM="car";WHO=0;AR=true}
@@ -413,8 +423,9 @@ function openTrip(i,o={}){
   if(!o.still)$("#res").scrollIntoView({behavior:"smooth"});
 }
 function closeTrip(o={}){
-  if(trip===null)return;const i=trip;ABORT?.abort();trip=null;DD=null;forgetPicks();reset();$("#to").value="";render();
+  if(trip===null)return;const i=trip;ABORT?.abort();trip=null;DD=null;forgetPicks();reset();$("#to").value="";$("#kept").textContent="";render();
   if(!o.nav)history.pushState(null,"",location.pathname+location.search);
+  if(o.still||st.fn==="trajet")return;
   const c=$("#c"+i);(c||$("#res")).scrollIntoView({block:c?"center":"start"});
 }
 function readUrl(){ // lien partagé, ou boutons précédent et suivant du navigateur
@@ -424,7 +435,7 @@ function readUrl(){ // lien partagé, ou boutons précédent et suivant du navig
     return la>41&&la<51.5&&lo>-5.5&&lo<10?addPlace({n:lb.replace(/^Ma position, /,"").replace(/, \d{5}.*$/,"").slice(0,60),lb,la,lo}):null};
   const a=find(q.get("de")),b=find(q.get("vers"));
   if(b===null){closeTrip({nav:true});return false}
-  if(a!==null){const k=st.tab==="grp"?st.ppl.findIndex(p=>p.c===a):-1;if(k>=0)WHO=k;else{st.tab="solo";st.dep=a}}
+  if(a!==null){const k=st.tab==="grp"?st.ppl.findIndex(p=>p.c===a):-1;if(k>=0)WHO=k;else{if(st.fn==="amis")setFn("trajet");st.dep=a}}
   const via=[];
   for(const s of q.getAll("par").slice(0,8)){const m=s.match(/~(n|\d{1,3})$/),c=find(m?s.slice(0,m.index):s);if(c!==null&&c!==b&&c!==st.dep&&!via.some(v=>v.c===c))via.push({c,m:!m?30:m[1]==="n"?"n":+m[1]})}
   const f=st.fav[favAt(who(),CITIES[b])];if(f&&(f.s||[]).length===via.length)load(f);else reset({stops:via});
@@ -432,12 +443,25 @@ function readUrl(){ // lien partagé, ou boutons précédent et suivant du navig
 }
 
 // --- trajets enregistrés ---
+const hm=t=>{const [h,m]=(t||"09:00").split(":");return +h*60+ +m};
+const coming=()=>st.fav.filter(f=>f.dt&&f.dt>=iso(TODAY)).sort((a,b)=>(a.dt+a.hd).localeCompare(b.dt+b.hd));
+function formDate(){ // la date, l'heure et le type de trajet sont aussi dans la fiche : les deux restent d'accord
+  for(const [k,v] of [["jd",DD||""],["jh",st.hd],["jr",AR?"1":"0"]]){const e=$("#"+k);if(e!==document.activeElement&&e.value!==v)e.value=v}
+  $("#jd").min=iso(TODAY);const has=trip!==null&&st.fn==="trajet"&&favAt(who(),CITIES[trip])>=0;$("#keep").textContent=has?"Enregistré":"Enregistrer pour plus tard";$("#keep").classList.toggle("on",has);
+}
 function favs(){
-  $("#favs").hidden=!st.fav.length;if(!st.fav.length)return;
-  const P={...params(),nb:st.nb};
-  $("#favt").innerHTML=`<thead><tr><th scope="col">Trajet</th><th scope="col">Voiture</th><th scope="col">Train</th><th scope="col">Météo</th><th></th></tr></thead><tbody>`+st.fav.map((f,k)=>{
-    const a=CITIES[addPlace(f.a)],b=CITIES[addPlace(f.b)],x=options(a,b,P),w=wxScore(b,st.mo,st.wx),s=f.s||[];
-    return `<tr><td><button type="button" class="lk" data-fav="${k}">${esc(a.n)} → ${esc(b.n)}</button>${s.length?`<small>par ${esc(et(s.map(x=>x.n)))}</small>`:""}</td><td>${fT(x.car.h,x.car.real)}<small>${s.length?"sans les étapes, ":""}${fE(x.car.cost)} A/R par pers.</small></td><td>${x.train?`${fT(x.train.h,x.train.real)}<small>${euro(x.train,"train")} A/R</small>`:"pas de train"}</td><td>${Math.round(w.T)} °C<small>${w.F?`pluie ${Math.round(w.F.p)} %`:`${Math.round(w.R)} jours de pluie`}</small></td><td><button type="button" class="x" data-unfav="${k}" aria-label="Retirer ${esc(a.n)} vers ${esc(b.n)}">✕</button></td></tr>`}).join("")+"</tbody>";
+  const n=st.fav.length;$("#nfav").hidden=!n;$("#nfav").textContent=n>1?`${n} trajets enregistrés`:"1 trajet enregistré";
+  $("#favs").hidden=st.fn!=="trajet";if(st.fn!=="trajet")return;
+  $("#favn").textContent=n?"Gardés dans ce navigateur, sur cet appareil.":"Rien pour l'instant. Choisis un départ et une arrivée, puis « Enregistrer pour plus tard » : le trajet t'attendra ici.";
+  const now=iso(TODAY),key=f=>!f.dt?"1":f.dt>=now?"0"+f.dt+f.hd:"2"+f.dt;
+  $("#favl").innerHTML=st.fav.map((f,k)=>({f,k})).sort((x,y)=>key(x.f).localeCompare(key(y.f))).map(({f,k})=>{
+    const a=CITIES[addPlace(f.a)],b=CITIES[addPlace(f.b)],nb=f.nb||st.nb,x=options(a,b,{...params(),nb}).car,s=f.s||[],one=f.ar===false;
+    const left=f.dt?Math.round((new Date(f.dt+"T12:00")-TODAY)/864e5):null,q=f.dt&&left>=0&&CAL&&busy(f.dt),on=trip===b.i&&st.dep===a.i;
+    const when=left===null?"Date à choisir":left<0?"Passé":left===0?"Aujourd'hui":left===1?"Demain":`Dans ${left} jours`;
+    return `<li class="${on?"on":""}${left<0&&left!==null?" old":""}"><div class="d">${f.dt?`<b>${day(f.dt,{weekday:"short",day:"numeric",month:"short"})}</b>`:""}<span>${when}${f.dt&&left>=0?`, ${clock(hm(f.hd))}`:""}</span></div>
+      <div class="t"><button type="button" class="lk" data-fav="${k}">${esc(a.n)} → ${esc(b.n)}</button><small>${s.length?`par ${esc(et(s.map(x=>x.n)))}, `:""}${one?"aller simple":"aller-retour"}, ${nb} voyageur${nb>1?"s":""}</small></div>
+      <div class="p"><b>${fT(x.h,x.real)}</b><small>${s.length?"sans les étapes, ":""}environ ${fE(one?x.cost/2:x.cost)} par pers.</small>${q&&q.go>1?`<small class="ko">route : jour ${LV[q.go]}</small>`:""}</div>
+      <button type="button" class="x" data-unfav="${k}" aria-label="Supprimer ${esc(a.n)} vers ${esc(b.n)}">✕</button></li>`}).join("");
 }
 
 // --- carte routière interactive ---
@@ -484,7 +508,7 @@ async function act(k){
   if(k==="pas"){T.pas.push({n:"",a:null,b:null,p:null,r:"ar"});changed();$("#pn"+(T.pas.length-1))?.focus({preventScroll:true});return}
   if(k==="fav"){
     const i=favAt(o,d);if(i>=0)st.fav.splice(i,1);else st.fav.push(favOf());
-    save();renderTrip();favs();$("[data-do=fav]").focus({preventScroll:true});say(i>=0?"Retiré de tes trajets.":"Ajouté à tes trajets, plus bas.");return;
+    save();renderTrip();favs();$("[data-do=fav]").focus({preventScroll:true});say(i>=0?"Retiré de tes trajets prévus.":st.fn==="trajet"?"Ajouté à tes trajets prévus, plus haut.":"Enregistré. Tu le retrouves dans « Préparer un trajet ».");return;
   }
   const url=location.href.split("#")[0]+tripUrl();
   try{if(navigator.share&&matchMedia("(pointer:coarse)").matches)await navigator.share({title:`${o.n} → ${d.n}`,url});else{await navigator.clipboard.writeText(url);say("Lien copié.")}}
@@ -513,12 +537,12 @@ $("#res").addEventListener("click",e=>{
   else if(D.rmp){T.pas.splice(+D.rmp,1);changed()}
   else if(D.leg){LEG=+D.leg;renderTrip();$(`[data-leg="${LEG}"]`)?.focus({preventScroll:true})}
   else if(D.rt)take(+D.l,D.rt);
-  else if(D.go2){const [x,m]=D.go2.split("|");DD=x;st.hd=String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");save();renderTrip();($(`#best [data-go2="${D.go2}"]`)||$("#hd"))?.focus({preventScroll:true})}
+  else if(D.go2){const [x,m]=D.go2.split("|");DD=x;st.hd=String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");save();sync();renderTrip();($(`#best [data-go2="${D.go2}"]`)||$("#hd"))?.focus({preventScroll:true})}
   else if(D.pkat){PKAT=+D.pkat;renderTrip();$(`[data-pkat="${PKAT}"]`)?.focus({preventScroll:true})}
   else if(D.pk){setPark(+D.pk)}
-  else if(D.day){DD=D.day;renderTrip();$(`[data-day="${DD}"]`)?.focus({preventScroll:true})}
+  else if(D.day){DD=D.day;sync();renderTrip();$(`[data-day="${DD}"]`)?.focus({preventScroll:true})}
   else if(D.m){TM=D.m;renderTrip();lead()}
-  else if(D.ar){AR=D.ar==="1";renderTrip();lead();if(AR&&direct(2))fetchRoute()}
+  else if(D.ar){AR=D.ar==="1";sync();renderTrip();lead();if(AR&&direct(2))fetchRoute()}
   else if(D.who){WHO=+D.who;PLEIN="moy";history.replaceState(null,"",tripUrl());render();fetchRoute()}
   else if(D.pl){PLEIN=PLEIN===D.pl?"moy":D.pl;renderTrip()}
 });
@@ -530,14 +554,14 @@ $("#res").addEventListener("change",e=>{
   if(t.name==="pl"){const v=t.value;PLEIN=v;renderTrip();$(`#trip input[name=pl][value="${v}"]`)?.focus({preventScroll:true})}
   if(t.name==="pk"){const v=t.value,c=NEAR?.c;if(c){if(v==="")delete PARKS[c.i];else PARKS[c.i]=+v;renderTrip();$(`#park input[value="${v}"]`)?.focus({preventScroll:true})}}
   if(t.id==="pkm"&&NEAR){PKM[NEAR.c.i]=+t.value;renderTrip();back()}
-  if(t.id==="hd"&&t.value){st.hd=t.value;save();renderTrip();back()}
-  if(t.id==="dd"){DD=t.value||null;renderTrip();back()}
+  if(t.id==="hd"&&t.value){st.hd=t.value;save();sync();renderTrip();back()}
+  if(t.id==="dd"){DD=t.value||null;sync();renderTrip();back()}
   if(["nt","hp","rp"].includes(t.id)){const v=+t.value;if(t.value!==""&&v>=0&&v<1000)st[t.id]=t.id==="nt"?Math.min(14,Math.round(v)):v;save();renderTrip();back()}
 });
 $("#favs").addEventListener("click",e=>{
   const D=e.target.closest("button")?.dataset;if(!D)return;
   if(D.unfav){st.fav.splice(+D.unfav,1);save();trip===null?favs():render();return}
-  const f=st.fav[+D.fav];st.tab="solo";st.dep=addPlace(f.a);openTrip(addPlace(f.b));
+  const f=st.fav[+D.fav];setFn("trajet");st.dep=addPlace(f.a);$("#kept").textContent="";fillCities();openTrip(addPlace(f.b));
 });
 
 function totem(){
@@ -557,9 +581,9 @@ function lead(){ // phrase d'accroche quand un trajet est ouvert
 const et=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" et "+a[a.length-1];
 function render(){
   read();save();
-  const solo=st.tab==="solo";
-  $$(".solo").forEach(e=>e.hidden=!solo);$$(".grp").forEach(e=>e.hidden=solo);$("#form").classList.toggle("grpmode",!solo);
-  $("#t-solo").setAttribute("aria-selected",solo);$("#t-grp").setAttribute("aria-selected",!solo);
+  const solo=st.tab==="solo",plan=st.fn==="trajet";
+  $$("#form [data-fn]").forEach(e=>e.hidden=!e.dataset.fn.split(" ").includes(st.fn));$("#form").dataset.f=st.fn;
+  $$("#fns button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===st.fn));$("#tol").textContent=plan?"Arrivée":"Lieu déjà choisi ?";formDate();
   $("#mho").textContent=fT(st.mh);$("#buo").textContent=fE(st.bu);
   LIST=solo?computeSolo():computeGrp();
   ORIG=solo?[CITIES[st.dep]]:[...new Map(st.ppl.map(p=>[p.c,CITIES[p.c]])).values()];
@@ -570,7 +594,9 @@ function render(){
   $("#lead").innerHTML=!n?"Rien ne colle à ces critères. Laisse un peu plus de temps de trajet ou de budget."
     :solo?`Depuis ${esc(CITIES[st.dep].n)}, commence par <b>${esc(r.d.n)}</b> : ${fT(r.b.h,r.b.real)} ${IN[r.b.m]}, ${euro(r.b,r.b.m)} <span class="nw">aller-retour</span> par personne.`
     :`${esc(et(st.ppl.map(p=>p.n||"?")))}, votre point de rencontre : <b>${esc(r.d.n)}</b>. Personne ne voyage plus de ${fT(r.mx,mxReal(r))}.`;
-  if(trip===null){cards();setHero(r&&r.d)}
+  if(plan){const f=coming()[0];$("#lead").innerHTML=f?`Prochain départ : <b>${esc(f.a.n)} → ${esc(f.b.n)}</b>, ${day(f.dt)} à ${clock(hm(f.hd))}.`:"Calcule ta route, son coût et la meilleure heure de départ, puis garde-la pour le jour J."}
+  if(trip===null){cards();setHero(plan&&coming()[0]?CITIES[addPlace(coming()[0].b)]:r&&r.d)}
+  $("#res").hidden=plan&&trip===null;$("#back").textContent=plan?"Fermer ce trajet":solo?"Retour aux destinations":"Retour aux points de rencontre";if(plan)$("#go").textContent="Voir l'itinéraire";
   const on=trip!==null;$("#list").hidden=on;$("#trip").hidden=!on;$("#back").hidden=!on;$("#src").hidden=on;$("#map").hidden=on;$("#tmap").hidden=!on;$("#tleg").hidden=true;$("#res").classList.toggle("intrip",on);
   totem();favs();sources();busyNote();
   if(on){
@@ -584,11 +610,15 @@ $("#net").innerHTML=`<path d="${net().map(l=>"M"+l.map(c=>{const [x,y]=xy(c);ret
 $("#form").addEventListener("input",e=>{
   const t=e.target,city=t.id==="dep"||t.dataset.k==="c";
   if(t.value==="?"&&t.tagName==="SELECT"){t.value=t.id==="dep"?st.dep:t.id==="to"?trip??"":st.ppl[+t.dataset.i].c;finder(t);return}
-  if(t.id==="to"){if(t.value==="")closeTrip();else openTrip(+t.value);return}
+  if(t.id==="to"){if(t.value==="")closeTrip();else openTrip(+t.value,{still:st.fn==="trajet"});return}
+  if(t.id==="jd"){if(t.value&&t.value<iso(TODAY))return;DD=t.value||null}
+  if(t.id==="jh"){if(!t.value)return;st.hd=t.value}
+  if(t.id==="jr"){AR=t.value==="1";if(AR&&trip!==null&&direct(2))fetchRoute()}
   if(t.dataset.k){const p=st.ppl[+t.dataset.i];p[t.dataset.k]=t.dataset.k==="c"?+t.value:t.value}
   if(t.id==="mo")DD=null;
   if(t.name==="veh"){st.veh=t.value;ONKEY=null;fillCar();if(isEV())loadPlugs().then(()=>{if(trip!==null)render()}).catch(()=>{})}
   if(city)moved();else render();
+  if(["jd","jh","jr","nb"].includes(t.id))sync();
 });
 function moved(){ // une ville de départ a changé
   PLEIN="moy";render();loadForecast().then(x=>x&&render()).catch(()=>{});
@@ -600,7 +630,7 @@ const dlg=$("#finder"),hint="Tape au moins 3 lettres : une commune, une adresse 
 function finder(t){FOR={id:t.id,i:t.dataset.i};$("#fq").value="";$("#fl").innerHTML="";FL=[];$("#fm").textContent=hint;dlg.showModal();$("#fq").focus()}
 function chosen(p){
   const i=addPlace(p);dlg.close();
-  if(FOR.id==="to"){openTrip(i);return}
+  if(FOR.id==="to"){openTrip(i,{still:st.fn==="trajet"});return}
   if(FOR.id==="stop"){stepIn(i);return}
   if(FOR.id==="dep")st.dep=i;else st.ppl[+FOR.i].c=i;
   fillCities();moved();
@@ -620,8 +650,19 @@ $("#fx").addEventListener("click",()=>dlg.close());
 $(".par").addEventListener("input",render);
 $("#ppl").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(!b)return;st.ppl.splice(+b.dataset.rm,1);WHO=0;renderPpl();moved()});
 $("#addp").addEventListener("click",()=>{st.ppl.push({n:"Ami·e "+(st.ppl.length+1),c:0});renderPpl();render()});
-$("#t-solo").addEventListener("click",()=>{st.tab="solo";moved()});
-$("#t-grp").addEventListener("click",()=>{st.tab="grp";WHO=0;moved()});
+$("#fns").addEventListener("click",e=>{
+  const f=e.target.closest("button")?.dataset.f;if(!f||f===st.fn)return;
+  const same=st.fn==="idee"&&f==="trajet"&&trip!==null; // une destination trouvée devient un trajet à préparer
+  if(same)DD=depDay();else{if(trip!==null)closeTrip({still:true});DD=null}
+  setFn(f);WHO=0;$("#kept").textContent="";fillCities();moved();
+});
+const need=()=>{if(trip!==null)return false;$("#kept").textContent="Choisis d'abord ta destination.";$("#to").focus();return true};
+$("#go").addEventListener("click",()=>{if(st.fn==="trajet"&&need())return;$("#res").scrollIntoView({behavior:"smooth"})});
+$("#keep").addEventListener("click",()=>{
+  if(need())return;const o=who(),d=CITIES[trip];if(o===d){$("#kept").textContent="Le départ et l'arrivée sont au même endroit.";return}
+  const i=favAt(o,d);if(i<0)st.fav.push(favOf());else st.fav[i]=favOf();save();render();
+  $("#kept").textContent=`${i<0?"Enregistré":"Mis à jour"} : ${o.n} → ${d.n}${DD?`, ${day(DD)}`:", sans date pour l'instant"}.`;
+});
 $("#more").addEventListener("click",()=>{all=true;cards()});
 $("#cards").addEventListener("pointerover",e=>{const c=e.target.closest(".c");if(c)pick(+c.dataset.c)});
 $("#cards").addEventListener("pointerleave",()=>pick(null));
@@ -639,13 +680,12 @@ function busyNote(){
   e.innerHTML=[a&&a.go>1?`<b>Départs du ${day(d[0])} : ${LV[a.go]}s.</b> ${esc(cap(a.why.join(", ")))}.`:"",b&&b.bk>1?`<b>Retours du ${day(d[1])} : ${LV[b.bk]}s.</b> ${esc(cap(b.why.join(", ")))}.`:""].filter(Boolean).join(" ")+" Pars tôt, ou regarde le train.";
 }
 
-// --- sources et crédits ---
+// --- sources ---
 function sources(){const M=DATA.meta;$("#src").textContent=`Sources : itinéraires IGN ; ${FUEL?`carburants relevés ${agoTxt()}`:"carburants en cours de relevé"} ; horaires SNCF (${M.train||"indisponibles"}) ; météo : ${LIST.some(r=>r.w.F)?"prévisions Open-Meteo":"moyennes "+(M.climat||"approximatives")} ; péages : grilles officielles Vinci Autoroutes et APRR-AREA, estimation ailleurs. Prix du train et covoiturage : estimations.`}
-$("#credl").innerHTML=Object.entries(PHOTOS).sort((a,b)=>a[0].localeCompare(b[0],"fr")).map(([n,p])=>`<li><b>${esc(n)}</b> : <a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.t)}</a>, ${esc(p.by)}, ${p.licurl?`<a href="${esc(p.licurl)}" target="_blank" rel="noopener">${esc(p.lic)}</a>`:esc(p.lic)}, recadrée</li>`).join("");
-$("#h-tr").textContent=DATA.meta.train||"non chargés";$("#h-cl").textContent=DATA.meta.climat||"";$("#h-rt").textContent=ROUTES.date||"";
 
 // --- démarrage ---
 fillCities();
+if(FRESH&&st.fn==="idee"&&location.hash.includes("vers="))setFn("trajet"); // lien partagé : on arrive sur le trajet
 if(!location.hash||!readUrl())render();
 addEventListener("popstate",readUrl);
 new ResizeObserver(()=>{if(trip===null)drawMap()}).observe($("#map"));

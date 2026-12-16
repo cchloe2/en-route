@@ -4,6 +4,12 @@ Essayer en ligne : https://cchloe2.github.io/en-route/
 
 Une application web sans serveur : des fichiers statiques dans `webapp/`, qui interrogent des services publics ouverts directement depuis le navigateur.
 
+Trois usages, trois entrées :
+
+- **Trouver une idée** : tu donnes ton temps et ton budget, la webapp propose des destinations.
+- **Préparer un trajet** : tu sais où tu vas, elle calcule la route et son coût, et garde le trajet avec sa date.
+- **Se retrouver entre amis** : vous partez de villes différentes, elle trouve le point de rencontre le plus équitable.
+
 ## Lancer la webapp
 
 ```
@@ -160,7 +166,8 @@ python build_webapp.py
 | `webapp/js/depart.js` | Meilleure heure de départ |
 | `webapp/js/map.js` | Carte interactive (fond IGN) |
 | `webapp/js/app.js` | Interface et fiche itinéraire |
-| `webapp/sw.js` | Mode hors ligne. Changer `app-v4` si un ancien fichier reste bloqué |
+| `webapp/sources.html` | Sources, ce qui est réel ou estimé, crédits des photos, vie privée |
+| `webapp/sw.js` | Mode hors ligne. Changer `app-v5` si un ancien fichier reste bloqué |
 | `webapp/photos/` et `photos.json` | Une photo par destination (Wikimedia Commons, licences libres) et ses crédits |
 
 ## Limites connues
@@ -196,5 +203,5 @@ Les données gardent la licence de leur source :
 | Autres routes possibles | © les contributeurs d'OpenStreetMap, ODbL |
 | Horaires de train | SNCF, voir la licence du jeu de données sur [transport.data.gouv.fr](https://transport.data.gouv.fr/) |
 | Météo | [Open-Meteo](https://open-meteo.com/), CC BY 4.0 |
-| Photos | Wikimedia Commons, auteur et licence de chaque photo dans `photos.json` et au bas de la page |
+| Photos | Wikimedia Commons, auteur et licence de chaque photo dans `photos.json` et sur la page `sources.html` |
 | Grilles VINCI Autoroutes | Tarifs publics publiés sur leur site, sans licence de réutilisation précisée |

@@ -24,22 +24,29 @@
 
 <main>
 <form class="search wrap" id="form" onsubmit="return false"><div class="panel">
-  <div class="seg" role="tablist" aria-label="Type de voyage">
-    <button type="button" role="tab" id="t-solo" aria-selected="true">En solo ou à deux</button>
-    <button type="button" role="tab" id="t-grp" aria-selected="false">Entre amis</button>
+  <div class="fns" id="fns" role="group" aria-label="Que veux-tu faire ?">
+    <button type="button" data-f="idee" aria-pressed="true"><span><b>Trouver une idée</b><small>Tu ne sais pas où aller ? Donne ton temps et ton budget, on te propose des destinations.</small></span>
+      <svg viewBox="0 0 72 56" aria-hidden="true"><path d="M14 28 50 9M14 28h42M14 28 50 47"/><circle class="a" cx="14" cy="28" r="7"/><circle cx="53" cy="8" r="5"/><circle cx="61" cy="28" r="5"/><circle cx="53" cy="48" r="5"/></svg></button>
+    <button type="button" data-f="trajet" aria-pressed="false"><span><b>Préparer un trajet</b><small>Tu sais où tu vas ? Calcule ta route et son coût, puis enregistre-la pour plus tard.</small><em id="nfav" hidden></em></span>
+      <svg viewBox="0 0 72 56" aria-hidden="true"><path class="s" d="M12 44c22 0 12-32 30-32 10 0 12 8 18 8"/><circle class="a" cx="12" cy="44" r="7"/><path class="a" d="M60 4c-5 0-9 4-9 9 0 6 9 15 9 15s9-9 9-15c0-5-4-9-9-9z"/></svg></button>
+    <button type="button" data-f="amis" aria-pressed="false"><span><b>Se retrouver entre amis</b><small>Vous partez de villes différentes ? On trouve le point de rencontre le plus juste.</small></span>
+      <svg viewBox="0 0 72 56" aria-hidden="true"><path d="M11 9 40 28M11 47l29-19M63 12 40 28"/><circle cx="10" cy="8" r="5"/><circle cx="10" cy="48" r="5"/><circle cx="64" cy="11" r="5"/><circle class="a" cx="40" cy="28" r="8"/></svg></button>
   </div>
-  <div class="friends grp" hidden><div class="ppl" id="ppl"></div><button type="button" class="add" id="addp">Ajouter une personne</button></div>
+  <div class="friends" data-fn="amis" hidden><div class="ppl" id="ppl"></div><button type="button" class="add" id="addp">Ajouter une personne</button></div>
   <div class="row1">
-    <div class="f solo wide"><label for="dep">Départ</label><select id="dep"></select></div>
-    <div class="f wide"><label for="to">Destination</label><select id="to"></select></div>
-    <div class="f"><label for="mo">Quand</label><select id="mo"></select></div>
-    <div class="f"><label for="mh">Trajet max. <output id="mho"></output></label><input type="range" id="mh" min="1" max="8" step="0.5" value="4"></div>
-    <div class="f"><label for="bu">Budget A/R <output id="buo"></output></label><input type="range" id="bu" min="20" max="400" step="10" value="150"></div>
-    <div class="f solo nb"><label for="nb">Voyageurs</label><input type="number" id="nb" min="1" max="7" value="2"></div>
-    <a class="go" href="#res" id="go">Voir les destinations</a>
+    <div class="f wide" data-fn="idee trajet"><label for="dep">Départ</label><select id="dep"></select></div>
+    <div class="f wide" data-fn="trajet amis" hidden><label for="to" id="tol">Arrivée</label><select id="to"></select></div>
+    <div class="f" data-fn="trajet" hidden><label for="jd">Je pars le</label><input type="date" id="jd"></div>
+    <div class="f" data-fn="trajet" hidden><label for="jh">À</label><input type="time" id="jh"></div>
+    <div class="f" data-fn="trajet" hidden><label for="jr">Type</label><select id="jr"><option value="1">Aller-retour</option><option value="0">Aller simple</option></select></div>
+    <div class="f" data-fn="idee amis"><label for="mo">Quand</label><select id="mo"></select></div>
+    <div class="f" data-fn="idee amis"><label for="mh">Trajet max. <output id="mho"></output></label><input type="range" id="mh" min="1" max="8" step="0.5" value="4"></div>
+    <div class="f" data-fn="idee amis"><label for="bu">Budget A/R <output id="buo"></output></label><input type="range" id="bu" min="20" max="400" step="10" value="150"></div>
+    <div class="f nb" data-fn="idee trajet"><label for="nb">Voyageurs</label><input type="number" id="nb" min="1" max="7" value="2"></div>
+    <div class="cta"><button type="button" class="go" id="go">Voir les destinations</button><button type="button" class="keep" id="keep" data-fn="trajet" hidden>Enregistrer pour plus tard</button><span id="kept" role="status"></span></div>
   </div>
   <div class="row2">
-    <fieldset><legend>Transport</legend><div class="chips" id="modes">
+    <fieldset data-fn="idee amis"><legend>Transport</legend><div class="chips" id="modes">
       <label><input type="checkbox" value="train" checked>Train</label>
       <label><input type="checkbox" value="car" checked>Voiture</label>
       <label><input type="checkbox" value="cov" checked>Covoiturage</label></div></fieldset>
@@ -48,13 +55,15 @@
       <label><input type="radio" name="veh" value="hy">Hybride</label>
       <label><input type="radio" name="veh" value="ph">Hybride rechargeable</label>
       <label><input type="radio" name="veh" value="ev">Électrique</label></div></fieldset>
-    <fieldset><legend>Météo</legend><div class="chips" id="wx">
+    <fieldset data-fn="idee amis"><legend>Météo</legend><div class="chips" id="wx">
       <label><input type="radio" name="wx" value="any">Peu importe</label>
       <label><input type="radio" name="wx" value="mild" checked>Doux et sec</label>
       <label><input type="radio" name="wx" value="hot">Chaud</label></div></fieldset>
-    <fieldset><legend>Envies</legend><div class="chips" id="tags"></div></fieldset>
+    <fieldset data-fn="idee amis"><legend>Envies</legend><div class="chips" id="tags"></div></fieldset>
   </div>
 </div></form>
+
+<section class="favs wrap" id="favs" hidden><h2>Tes trajets prévus</h2><p id="favn"></p><ul class="favl" id="favl"></ul></section>
 
 <section class="res wrap" id="res">
   <button type="button" class="back" id="back" hidden>Retour aux destinations</button>
@@ -67,7 +76,6 @@
   </div>
 </section>
 
-<section class="favs wrap" id="favs" hidden><h2>Tes trajets enregistrés</h2><table class="favt" id="favt"></table></section>
 
 <section class="par" id="couts"><div class="wrap">
   <div><h2>Ta voiture et tes coûts</h2><p id="totemt"></p></div>
@@ -86,39 +94,8 @@
   </div></div>
 </div></section>
 
-<section class="wrap how">
-<h2>Comment c'est calculé</h2>
-<div class="cols">
-<div><h3>Le score sur 100</h3>
-<p>Chaque destination accessible dans tes limites reçoit un score qui combine le temps de trajet (plus c'est court, mieux c'est), la météo, le coût et le nombre de tes envies satisfaites. Si la météo t'est égale, son poids est redistribué sur le reste. En mode entre amis, le score récompense surtout l'équité : le trajet le plus long du groupe et l'écart entre la personne la plus proche et la plus éloignée.</p>
-<div class="next"><h3>Prochaines étapes</h3>
-<ul>
-<li>Vote entre amis sur le point de rencontre</li>
-<li>Prix du train d'après les grilles ouvertes de la SNCF</li>
-<li>Péages du réseau Sanef, encore estimés</li>
-<li>Guidage pendant le trajet et alertes sur la route</li>
-</ul></div></div>
-<div><h3>Ce qui est réel, ce qui est estimé</h3>
-<ul>
-<li><b>Itinéraire en voiture (réel)</b> : distance, durée, routes et kilomètres payants calculés par l'IGN sur la BD TOPO, sans trafic. Les trajets entre les villes proposées ont été calculés le <span id="h-rt"></span>, les autres le sont en direct.</li>
-<li><b>Autres routes possibles (réelles)</b> : calculées en direct sur <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> par le moteur Valhalla, hébergé par l'association <a href="https://www.fossgis.de/" target="_blank" rel="noopener">FOSSGIS</a>. Les portions payantes sont retrouvées à partir des données de l'IGN.</li>
-<li><b>Bornes de recharge (réelles)</b> : fichier national des bornes, 50 kW et plus, en accès libre. Les arrêts et leur durée sont estimés d'après ta batterie. Les prix de recharge sont à régler toi-même.</li>
-<li><b>Jours chargés (estimés)</b> : vacances scolaires et jours fériés officiels, combinés au jour de la semaine. Ce n'est pas une mesure du trafic.</li>
-<li><b>Carburant (réel)</b> : prix publiés par les stations et diffusés par l'État, lus en direct à l'ouverture. Seule ta consommation est une hypothèse.</li>
-<li><b>Météo (réelle)</b> : prévisions Open-Meteo jusqu'à 16 jours ; au-delà, moyennes mensuelles <span id="h-cl"></span>.</li>
-<li><b>Temps de train (réel)</b> : trajet le plus rapide, correspondances comprises, d'après les horaires ouverts de la SNCF (<span id="h-tr"></span>). Un autre jour, les trains peuvent changer.</li>
-<li><b>Péages (réels sur la plupart des autoroutes)</b> : tarifs officiels 2026 de <a href="https://www.vinci-autoroutes.com/fr/tarifs-peage-reseaux-vinci-autoroutes" target="_blank" rel="noopener">VINCI Autoroutes</a> et d'<a href="https://www.data.gouv.fr/datasets/tarifs-autoroutes-aprr" target="_blank" rel="noopener">APRR et AREA</a>, gare par gare, pour une voiture sans réduction. Les gares sont retrouvées d'après le tracé. Le reste (Sanef, SAPN, petites sociétés, jonctions entre deux réseaux) est estimé au kilomètre, et signalé par « ≈ ».</li>
-<li><b>Parkings (réels)</b> : emplacements et prix publiés par Paris (Saemes), Lyon, Bordeaux, Toulouse, Nantes, Rennes, Angers et La Rochelle. Ailleurs, seul l'emplacement est connu. Places libres en direct à Nantes, Rennes, Bordeaux, Angers, Strasbourg, Aix et Marseille. Données des villes et d'<a href="https://www.data.gouv.fr/datasets/indigo-open-data-parkings" target="_blank" rel="noopener">Indigo</a>, sous Licence Ouverte ou <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">ODbL</a>.</li>
-<li><b>Meilleure heure de départ (estimée)</b> : calendrier des vacances, heures de pointe, nuit et météo prévue. Ce n'est pas une mesure du trafic.</li>
-<li><b>Prix du train (estimé)</b> : fourchette de 0,06 à 0,18 €/km.</li>
-<li><b>Covoiturage (estimé)</b> : prix au kilomètre selon tes paramètres, temps un peu plus long qu'en voiture.</li>
-<li><b>Fraîcheur</b> : horaires de train, bornes, parkings et tarifs des péages sont mis à jour automatiquement chaque semaine.</li>
-<li><b>Tes données</b> : tes réglages et tes trajets restent dans ton navigateur. Les lieux choisis sont envoyés à l'IGN, à FOSSGIS, à Open-Meteo et à Wikipédia pour obtenir les routes, la météo et les visites. Les prénoms des passagers ne quittent jamais ton appareil.</li>
-</ul></div>
-</div>
-</section>
 </main>
-<footer><div class="wrap"><details id="cred"><summary>Crédits des photos</summary><ul id="credl"></ul></details></div></footer>
+<footer><div class="wrap"><a href="sources.html">Sources, crédits et vie privée</a></div></footer>
 <dialog id="finder" aria-labelledby="ft"><h2 id="ft">Quel lieu ?</h2><input type="text" id="fq" autocomplete="off" aria-label="Commune, adresse ou lieu" placeholder="Clisson, Puy du Fou…"><ul id="fl"></ul><p id="fm" role="status"></p><div class="dlg"><button type="button" class="lk" id="fg">Utiliser ma position</button><button type="button" class="lk" id="fx">Fermer</button></div></dialog>
 
 </body>
