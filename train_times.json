@@ -3,7 +3,7 @@
   "source": "SNCF Voyageurs, horaires GTFS (transport.data.gouv.fr)",
   "date": "20261219",
   "plage": "06:00-14:00",
-  "gtfs_du": "20261214",
+  "gtfs_du": "20261215",
   "gtfs_au": "20270531",
   "unite": "minutes, trajet le plus rapide au départ de la plage horaire"
  },
