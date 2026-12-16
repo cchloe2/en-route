@@ -1,0 +1,411 @@
+{
+ "Paris": {
+  "f": "photos/paris.jpg",
+  "t": "Eiffel Tower and Pont Alexandre III at night",
+  "by": "Getfunky Paris",
+  "lic": "CC BY 2.0",
+  "licurl": "https://creativecommons.org/licenses/by/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Eiffel_Tower_and_Pont_Alexandre_III_at_night.jpg"
+ },
+ "Lyon": {
+  "f": "photos/lyon.jpg",
+  "t": "Lyon, an der Saône, Cathédrale Saint-Jean-Baptiste (12.), hinten Notre-Dame de Fourvière (19.) (41976210304)",
+  "by": "Herbert Frank from Wien (Vienna), AT",
+  "lic": "CC BY 2.0",
+  "licurl": "https://creativecommons.org/licenses/by/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Lyon,_an_der_Sa%C3%B4ne,_Cath%C3%A9drale_Saint-Jean-Baptiste_(12.),_hinten_Notre-Dame_de_Fourvi%C3%A8re_(19.)_(41976210304).jpg"
+ },
+ "Marseille": {
+  "f": "photos/marseille.jpg",
+  "t": "En-Vau calanque 10",
+  "by": "kallerna",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:En-Vau_calanque_10.jpg",
+  "pos": "50% 60%"
+ },
+ "Bordeaux": {
+  "f": "photos/bordeaux.jpg",
+  "t": "Bordeaux - Place de la Bourse 2009-06-29",
+  "by": "Coyau",
+  "lic": "CC BY-SA 3.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Bordeaux_-_Place_de_la_Bourse_2009-06-29.jpg"
+ },
+ "Toulouse": {
+  "f": "photos/toulouse.jpg",
+  "t": "Pont-Neuf de Toulouse 6",
+  "by": "kallerna",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Pont-Neuf_de_Toulouse_6.jpg"
+ },
+ "Nantes": {
+  "f": "photos/nantes.jpg",
+  "t": "NantesChateau 08",
+  "by": "Selbymay",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:NantesChateau_08.jpg",
+  "pos": "50% 22%"
+ },
+ "Rennes": {
+  "f": "photos/rennes.jpg",
+  "t": "Vue sud-est de la place du parlement de Bretagne, Rennes, France",
+  "by": "Édouard Hue",
+  "lic": "CC BY-SA 3.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Vue_sud-est_de_la_place_du_parlement_de_Bretagne,_Rennes,_France.jpg"
+ },
+ "Lille": {
+  "f": "photos/lille.jpg",
+  "t": "Lille vue gd place",
+  "by": "Velvet",
+  "lic": "CC BY-SA 3.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Lille_vue_gd_place.JPG",
+  "pos": "50% 22%"
+ },
+ "Strasbourg": {
+  "f": "photos/strasbourg.jpg",
+  "t": "Ponts Couverts, Strasbourg, South view 20170529 2",
+  "by": "DXR",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ponts_Couverts,_Strasbourg,_South_view_20170529_2.jpg"
+ },
+ "Montpellier": {
+  "f": "photos/montpellier.jpg",
+  "t": "Montpellier- Place de la Comédie - 52262234358",
+  "by": "Jorge Franganillo",
+  "lic": "CC BY 2.0",
+  "licurl": "https://creativecommons.org/licenses/by/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Montpellier-_Place_de_la_Com%C3%A9die_-_52262234358.jpg"
+ },
+ "Nice": {
+  "f": "photos/nice.jpg",
+  "t": "Nice Baie des anges 02",
+  "by": "Cayambe",
+  "lic": "CC BY-SA 3.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Nice_Baie_des_anges_02.jpg"
+ },
+ "La Rochelle": {
+  "f": "photos/la-rochelle.jpg",
+  "t": "Port La Rochelle tours",
+  "by": "Jebulon",
+  "lic": "CC0",
+  "licurl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "page": "https://commons.wikimedia.org/wiki/File:Port_La_Rochelle_tours.jpg"
+ },
+ "Saint-Malo": {
+  "f": "photos/saint-malo.jpg",
+  "t": "Remparts de Saint-Malo depuis Tour Bidouane",
+  "by": "Florian Pépellin",
+  "lic": "CC BY-SA 3.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Remparts_de_Saint-Malo_depuis_Tour_Bidouane.JPG"
+ },
+ "Biarritz": {
+  "f": "photos/biarritz.jpg",
+  "t": "Plage du Port Vieux de Biarritz",
+  "by": "Christian David",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Plage_du_Port_Vieux_de_Biarritz.jpg",
+  "pos": "50% 35%"
+ },
+ "Arcachon": {
+  "f": "photos/arcachon.jpg",
+  "t": "Dune du Pilat - Atlantique",
+  "by": "Jörg Braukmann",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Dune_du_Pilat_-_Atlantique.jpg"
+ },
+ "Annecy": {
+  "f": "photos/annecy.jpg",
+  "t": "Annecy Thiou & Palais de l'Île 3",
+  "by": "Zairon",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Annecy_Thiou_%26_Palais_de_l%27%C3%8Ele_3.jpg"
+ },
+ "Avignon": {
+  "f": "photos/avignon.jpg",
+  "t": "Pont d´Avignon",
+  "by": "Rolf Kranz",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Pont_d%C2%B4Avignon.jpg"
+ },
+ "Aix-en-Provence": {
+  "f": "photos/aix-en-provence.jpg",
+  "t": "Fontaine de la Rotonde with Cours Mirabeau in the distance Aix en Provence 2",
+  "by": "FrogsLegs71",
+  "lic": "CC BY-SA 3.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Fontaine_de_la_Rotonde_with_Cours_Mirabeau_in_the_distance_Aix_en_Provence_2.jpg"
+ },
+ "Dijon": {
+  "f": "photos/dijon.jpg",
+  "t": "Dijon - Palais des Ducs et des États de Bourgogne - 01",
+  "by": "Benjamin Smith",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Dijon_-_Palais_des_Ducs_et_des_%C3%89tats_de_Bourgogne_-_01.jpg"
+ },
+ "Tours": {
+  "f": "photos/tours.jpg",
+  "t": "Tours Place Plumereau 3",
+  "by": "Zairon",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Tours_Place_Plumereau_3.jpg"
+ },
+ "Angers": {
+  "f": "photos/angers.jpg",
+  "t": "Château d'Angers-2015b",
+  "by": "Nataloche",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ch%C3%A2teau_d%27Angers-2015b.JPG",
+  "pos": "50% 12%"
+ },
+ "Le Mans": {
+  "f": "photos/le-mans.jpg",
+  "t": "Le Mans muraille Gallo Romaine nord-est",
+  "by": "St.V. - OldLion",
+  "lic": "CC BY-SA 3.0",
+  "licurl": "http://creativecommons.org/licenses/by-sa/3.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Le_Mans_muraille_Gallo_Romaine_nord-est.JPG",
+  "pos": "50% 12%"
+ },
+ "Orléans": {
+  "f": "photos/orleans.jpg",
+  "t": "Orleans-Pont Georges V",
+  "by": "Julien45000",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Orleans-Pont_Georges_V.jpg"
+ },
+ "Rouen": {
+  "f": "photos/rouen.jpg",
+  "t": "Abbaye Saint-Ouen de Rouen as seen from Gros Horloge 140215 3",
+  "by": "DXR",
+  "lic": "CC BY-SA 3.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Abbaye_Saint-Ouen_de_Rouen_as_seen_from_Gros_Horloge_140215_3.jpg",
+  "pos": "50% 12%"
+ },
+ "Caen": {
+  "f": "photos/caen.jpg",
+  "t": "Castle of Caen rampart viewed from the south 2025-03-28",
+  "by": "Andy Li",
+  "lic": "CC0",
+  "licurl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "page": "https://commons.wikimedia.org/wiki/File:Castle_of_Caen_rampart_viewed_from_the_south_2025-03-28.jpg"
+ },
+ "Deauville": {
+  "f": "photos/deauville.jpg",
+  "t": "Plage de Deauville - Recue Center 20191024 PvE",
+  "by": "Pveverdingen",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Plage_de_Deauville_-_Recue_Center_20191024_PvE.jpg",
+  "pos": "50% 35%"
+ },
+ "Étretat": {
+  "f": "photos/etretat.jpg",
+  "t": "Falaise d Aval in Etretat",
+  "by": "Olaf Meister",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Falaise_d_Aval_in_Etretat.jpg"
+ },
+ "Amiens": {
+  "f": "photos/amiens.jpg",
+  "t": "Amiens quartier de saint leu (Eté2017) (7)",
+  "by": "PIERRE ANDRE LECLERCQ",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Amiens_quartier_de_saint_leu_(Et%C3%A92017)_(7).jpg"
+ },
+ "Reims": {
+  "f": "photos/reims.jpg",
+  "t": "Palais du Tau and Cathédrale Notre-Dame de Reims, East View 20140306",
+  "by": "DXR",
+  "lic": "CC BY-SA 3.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Palais_du_Tau_and_Cath%C3%A9drale_Notre-Dame_de_Reims,_East_View_20140306.jpg",
+  "pos": "50% 35%"
+ },
+ "Metz": {
+  "f": "photos/metz.jpg",
+  "t": "Metz - View of Temple Neuf, Moselle river and Cathédrale Saint Etienne from Moyen Pont (Q22690)",
+  "by": "Pieter van Everdingen",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Metz_-_View_of_Temple_Neuf,_Moselle_river_and_Cath%C3%A9drale_Saint_Etienne_from_Moyen_Pont_(Q22690).jpg",
+  "pos": "50% 30%"
+ },
+ "Colmar": {
+  "f": "photos/colmar.jpg",
+  "t": "Little Venice in Colmar 01",
+  "by": "Krzysztof Golik",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Little_Venice_in_Colmar_01.jpg"
+ },
+ "Grenoble": {
+  "f": "photos/grenoble.jpg",
+  "t": "Bulles du téléphérique de Grenoble (2)",
+  "by": "Anfrx",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Bulles_du_t%C3%A9l%C3%A9ph%C3%A9rique_de_Grenoble_(2).jpg"
+ },
+ "Chamonix": {
+  "f": "photos/chamonix.jpg",
+  "t": "Chamonix valley from la Flégère,2010 07",
+  "by": "Ximonic, Simo Räsänen",
+  "lic": "CC BY-SA 3.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Chamonix_valley_from_la_Fl%C3%A9g%C3%A8re,2010_07.JPG",
+  "pos": "50% 15%"
+ },
+ "Clermont-Ferrand": {
+  "f": "photos/clermont-ferrand.jpg",
+  "t": "Puy de Dôme - 136",
+  "by": "Medium69",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Puy_de_D%C3%B4me_-_136.jpg"
+ },
+ "Limoges": {
+  "f": "photos/limoges.jpg",
+  "t": "Gare de Limoges Bénédictins",
+  "by": "Le train, c'est trop bien",
+  "lic": "CC BY 4.0",
+  "licurl": "https://creativecommons.org/licenses/by/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Gare_de_Limoges_B%C3%A9n%C3%A9dictins.jpg",
+  "pos": "50% 15%"
+ },
+ "Poitiers": {
+  "f": "photos/poitiers.jpg",
+  "t": "Église Notre-Dame la Grande de Poitiers (juin 2023)",
+  "by": "Florian Pépellin",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%C3%89glise_Notre-Dame_la_Grande_de_Poitiers_(juin_2023).JPG",
+  "pos": "50% 12%"
+ },
+ "Quimper": {
+  "f": "photos/quimper.jpg",
+  "t": "Rivière de l'Odet Quimper",
+  "by": "Romain CORMIER",
+  "lic": "CC BY-SA 3.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Rivi%C3%A8re_de_l%27Odet_Quimper.jpg",
+  "pos": "50% 12%"
+ },
+ "Brest": {
+  "f": "photos/brest.jpg",
+  "t": "Petit-Minou-Rade-Brest",
+  "by": "Rundvald",
+  "lic": "domaine public",
+  "licurl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:Petit-Minou-Rade-Brest.jpg"
+ },
+ "Vannes": {
+  "f": "photos/vannes.jpg",
+  "t": "Vannes Jardin des Remparts Nord 05",
+  "by": "Zairon",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Vannes_Jardin_des_Remparts_Nord_05.jpg"
+ },
+ "Les Sables-d'Olonne": {
+  "f": "photos/les-sables-d-olonne.jpg",
+  "t": "Les Sables-d'Olonne (2010)",
+  "by": "Florian Pépellin",
+  "lic": "CC BY-SA 3.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Les_Sables-d%27Olonne_(2010).JPG"
+ },
+ "Pornic": {
+  "f": "photos/pornic.jpg",
+  "t": "Pornic - Port 02",
+  "by": "Kev22",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Pornic_-_Port_02.jpg",
+  "pos": "50% 25%"
+ },
+ "Île de Ré": {
+  "f": "photos/ile-de-re.jpg",
+  "t": "2022-10-05 - Port de Saint-Martin (Île de Ré) - 002",
+  "by": "Paul.schrepfer",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:2022-10-05_-_Port_de_Saint-Martin_(%C3%8Ele_de_R%C3%A9)_-_002.jpg",
+  "pos": "50% 15%"
+ },
+ "Perpignan": {
+  "f": "photos/perpignan.jpg",
+  "t": "Perpignan Castillet North facade",
+  "by": "Ymblanter",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Perpignan_Castillet_North_facade.jpg",
+  "pos": "50% 25%"
+ },
+ "Carcassonne": {
+  "f": "photos/carcassonne.jpg",
+  "t": "Cité de Carcassonne et Pont-Vieux",
+  "by": "Lynx1211",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Cit%C3%A9_de_Carcassonne_et_Pont-Vieux.jpg"
+ },
+ "Albi": {
+  "f": "photos/albi.jpg",
+  "t": "Vieux Pont and Saint Cecilia Cathedral of Albi 10",
+  "by": "Krzysztof Golik",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Vieux_Pont_and_Saint_Cecilia_Cathedral_of_Albi_10.jpg"
+ },
+ "Sarlat": {
+  "f": "photos/sarlat.jpg",
+  "t": "Sarlat-la-Canéda - Place de la Liberté - 2",
+  "by": "Benjamin Smith",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Sarlat-la-Can%C3%A9da_-_Place_de_la_Libert%C3%A9_-_2.jpg"
+ },
+ "Gorges du Verdon": {
+  "f": "photos/gorges-du-verdon.jpg",
+  "t": "Verdon Gorge 8",
+  "by": "kallerna",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Verdon_Gorge_8.jpg"
+ },
+ "Pau": {
+  "f": "photos/pau.jpg",
+  "t": "Château Pau Enceinte",
+  "by": "Capbourrut",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ch%C3%A2teau_Pau_Enceinte.jpg"
+ },
+ "Mont-Saint-Michel": {
+  "f": "photos/mont-saint-michel.jpg",
+  "t": "Mont St Michel at sunrise",
+  "by": "Lynx1211",
+  "lic": "CC BY-SA 4.0",
+  "licurl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Mont_St_Michel_at_sunrise.jpg"
+ }
+}

@@ -1,0 +1,314 @@
+[
+ {
+  "nom": "Paris",
+  "lat": 48.857,
+  "lon": 2.352,
+  "gare": "g"
+ },
+ {
+  "nom": "Lyon",
+  "lat": 45.76,
+  "lon": 4.836,
+  "gare": "g"
+ },
+ {
+  "nom": "Marseille",
+  "lat": 43.296,
+  "lon": 5.37,
+  "gare": "g"
+ },
+ {
+  "nom": "Bordeaux",
+  "lat": 44.838,
+  "lon": -0.579,
+  "gare": "g"
+ },
+ {
+  "nom": "Toulouse",
+  "lat": 43.605,
+  "lon": 1.444,
+  "gare": "g"
+ },
+ {
+  "nom": "Nantes",
+  "lat": 47.218,
+  "lon": -1.554,
+  "gare": "g"
+ },
+ {
+  "nom": "Rennes",
+  "lat": 48.111,
+  "lon": -1.68,
+  "gare": "g"
+ },
+ {
+  "nom": "Lille",
+  "lat": 50.629,
+  "lon": 3.057,
+  "gare": "g"
+ },
+ {
+  "nom": "Strasbourg",
+  "lat": 48.573,
+  "lon": 7.752,
+  "gare": "g"
+ },
+ {
+  "nom": "Montpellier",
+  "lat": 43.611,
+  "lon": 3.877,
+  "gare": "g"
+ },
+ {
+  "nom": "Nice",
+  "lat": 43.71,
+  "lon": 7.262,
+  "gare": "g"
+ },
+ {
+  "nom": "La Rochelle",
+  "lat": 46.16,
+  "lon": -1.151,
+  "gare": "g"
+ },
+ {
+  "nom": "Saint-Malo",
+  "lat": 48.649,
+  "lon": -2.026,
+  "gare": "g"
+ },
+ {
+  "nom": "Biarritz",
+  "lat": 43.483,
+  "lon": -1.559,
+  "gare": "g"
+ },
+ {
+  "nom": "Arcachon",
+  "lat": 44.658,
+  "lon": -1.168,
+  "gare": "c"
+ },
+ {
+  "nom": "Annecy",
+  "lat": 45.899,
+  "lon": 6.129,
+  "gare": "g"
+ },
+ {
+  "nom": "Avignon",
+  "lat": 43.949,
+  "lon": 4.806,
+  "gare": "g"
+ },
+ {
+  "nom": "Aix-en-Provence",
+  "lat": 43.529,
+  "lon": 5.447,
+  "gare": "g"
+ },
+ {
+  "nom": "Dijon",
+  "lat": 47.322,
+  "lon": 5.041,
+  "gare": "g"
+ },
+ {
+  "nom": "Tours",
+  "lat": 47.394,
+  "lon": 0.685,
+  "gare": "g"
+ },
+ {
+  "nom": "Angers",
+  "lat": 47.478,
+  "lon": -0.563,
+  "gare": "g"
+ },
+ {
+  "nom": "Le Mans",
+  "lat": 48.007,
+  "lon": 0.199,
+  "gare": "g"
+ },
+ {
+  "nom": "Orléans",
+  "lat": 47.903,
+  "lon": 1.909,
+  "gare": "c"
+ },
+ {
+  "nom": "Rouen",
+  "lat": 49.443,
+  "lon": 1.099,
+  "gare": "c"
+ },
+ {
+  "nom": "Caen",
+  "lat": 49.183,
+  "lon": -0.371,
+  "gare": "c"
+ },
+ {
+  "nom": "Deauville",
+  "lat": 49.36,
+  "lon": 0.075,
+  "gare": "c"
+ },
+ {
+  "nom": "Étretat",
+  "lat": 49.707,
+  "lon": 0.205,
+  "gare": "n"
+ },
+ {
+  "nom": "Amiens",
+  "lat": 49.894,
+  "lon": 2.296,
+  "gare": "c"
+ },
+ {
+  "nom": "Reims",
+  "lat": 49.258,
+  "lon": 4.032,
+  "gare": "g"
+ },
+ {
+  "nom": "Metz",
+  "lat": 49.119,
+  "lon": 6.176,
+  "gare": "g"
+ },
+ {
+  "nom": "Colmar",
+  "lat": 48.079,
+  "lon": 7.358,
+  "gare": "g"
+ },
+ {
+  "nom": "Grenoble",
+  "lat": 45.188,
+  "lon": 5.725,
+  "gare": "g"
+ },
+ {
+  "nom": "Chamonix",
+  "lat": 45.924,
+  "lon": 6.869,
+  "gare": "c"
+ },
+ {
+  "nom": "Clermont-Ferrand",
+  "lat": 45.778,
+  "lon": 3.087,
+  "gare": "c"
+ },
+ {
+  "nom": "Limoges",
+  "lat": 45.834,
+  "lon": 1.262,
+  "gare": "c"
+ },
+ {
+  "nom": "Poitiers",
+  "lat": 46.58,
+  "lon": 0.34,
+  "gare": "g"
+ },
+ {
+  "nom": "Quimper",
+  "lat": 47.996,
+  "lon": -4.102,
+  "gare": "c"
+ },
+ {
+  "nom": "Brest",
+  "lat": 48.39,
+  "lon": -4.486,
+  "gare": "g"
+ },
+ {
+  "nom": "Vannes",
+  "lat": 47.658,
+  "lon": -2.76,
+  "gare": "g"
+ },
+ {
+  "nom": "Les Sables-d'Olonne",
+  "lat": 46.497,
+  "lon": -1.784,
+  "gare": "c"
+ },
+ {
+  "nom": "Pornic",
+  "lat": 47.115,
+  "lon": -2.103,
+  "gare": "c"
+ },
+ {
+  "nom": "Île de Ré",
+  "lat": 46.203,
+  "lon": -1.367,
+  "gare": "n"
+ },
+ {
+  "nom": "Perpignan",
+  "lat": 42.699,
+  "lon": 2.895,
+  "gare": "g"
+ },
+ {
+  "nom": "Carcassonne",
+  "lat": 43.212,
+  "lon": 2.354,
+  "gare": "c"
+ },
+ {
+  "nom": "Albi",
+  "lat": 43.928,
+  "lon": 2.146,
+  "gare": "c"
+ },
+ {
+  "nom": "Sarlat",
+  "lat": 44.89,
+  "lon": 1.216,
+  "gare": "c"
+ },
+ {
+  "nom": "Gorges du Verdon",
+  "lat": 43.846,
+  "lon": 6.221,
+  "gare": "n"
+ },
+ {
+  "nom": "Pau",
+  "lat": 43.295,
+  "lon": -0.37,
+  "gare": "g"
+ },
+ {
+  "nom": "Mont-Saint-Michel",
+  "lat": 48.636,
+  "lon": -1.511,
+  "gare": "n"
+ },
+ {
+  "nom": "La Roche-sur-Yon",
+  "lat": 46.67,
+  "lon": -1.426,
+  "gare": "c"
+ },
+ {
+  "nom": "Cholet",
+  "lat": 47.06,
+  "lon": -0.879,
+  "gare": "c"
+ },
+ {
+  "nom": "Les Herbiers",
+  "lat": 46.871,
+  "lon": -1.013,
+  "gare": "n"
+ }
+]

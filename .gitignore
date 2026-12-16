@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.claude/
+# notes de travail et ancienne version, gardées sur l'ordinateur
+CLAUDE.md
+archive/
