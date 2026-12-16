@@ -1,0 +1,60 @@
+# Chaque lundi matin : rafraîchit les données, les enregistre, puis remet le site en ligne.
+# Une donnée suspecte n'est jamais publiée (voir rafraichir.py). La tâche finit alors en rouge, et GitHub prévient par e-mail.
+name: Données de la semaine
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: donnees
+
+jobs:
+  rafraichir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      change: ${{ steps.envoi.outputs.change }}
+      code: ${{ steps.maj.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: maj
+        name: Rafraîchir et contrôler
+        run: |
+          code=0
+          python3 rafraichir.py || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          [ "$code" -le 1 ]
+      - id: envoi
+        name: Enregistrer les nouvelles données
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add train_times.json peages.json webapp/data
+          if git diff --cached --quiet; then echo "Rien de nouveau."; exit 0; fi
+          git commit -m "Données du $(TZ=Europe/Paris date +%d/%m/%Y)"
+          git pull --rebase origin main
+          git push
+          echo "change=1" >> "$GITHUB_OUTPUT"
+
+  publier:
+    needs: rafraichir
+    if: needs.rafraichir.outputs.change == '1'
+    uses: ./.github/workflows/pages.yml
+
+  signaler:
+    needs: rafraichir
+    if: needs.rafraichir.outputs.code == '1'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::Une donnée n'a pas pu être mise à jour. Le site garde la précédente. Détail dans le résumé de la tâche."
+          exit 1

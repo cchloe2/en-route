@@ -120,7 +120,9 @@ def rennes():
 
 
 def bordeaux():
-    t = {x["ident_parking"]: x for x in js(BORDEAUX.format("parkings-tarifs-2026-fevrier"))}
+    # la métropole publie un nouveau jeu de tarifs par an : parkings-tarifs-2026-fevrier, puis le suivant
+    jeux = js("https://datahub.bordeaux-metropole.fr/api/explore/v2.1/catalog/datasets?limit=50&select=dataset_id&where=dataset_id%20like%20%22parkings-tarifs*%22")["results"]
+    t = {x["ident_parking"]: x for x in js(BORDEAUX.format(max(j["dataset_id"] for j in jeux)))}
     for x in js(BORDEAUX.format("st_park_p")):
         if not x["geo_point_2d"] or x["etat"] == "FERME":
             continue
@@ -183,14 +185,27 @@ def km(a, b, c, d):
     return math.hypot(c - a, (d - b) * math.cos(math.radians(a))) * 111.2
 
 
+def precedents(f):
+    """Parkings du fichier actuel, par source : gardés si un portail est en panne ou répond à moitié."""
+    v = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"src": [], "p": []}
+    return {s[0]: [[*p[:5], p[6], p[7]] for p in v["p"] if p[5] == i] for i, s in enumerate(v["src"])}
+
+
 def main():
-    src, out = [], []
+    f = HERE / "webapp" / "data" / "parkings.json"
+    src, out, avant = [], [], precedents(f)
     for nom, page, lic, lire in SOURCES:
+        vieux = avant.get(nom, [])
         try:
             lot = list(lire())
+            # Indigo compte aussi les doublons des villes, retirés plus bas : sa réponse brute est toujours plus longue
+            if len(lot) < .6 * len(vieux) or sum(bool(p[4]) for p in lot) < .6 * sum(bool(p[4]) for p in vieux):
+                raise ValueError(f"réponse incomplète, {len(lot)} parkings au lieu de {len(vieux)}")
         except Exception as e:  # un portail en panne ne doit pas bloquer les autres
-            print(f"{nom} : indisponible ({e})")
-            continue
+            print(f"ATTENTION {nom} : {e}. " + (f"Les {len(vieux)} parkings précédents sont gardés." if vieux else "Aucun parking."))
+            if not vieux:
+                continue
+            lot = vieux
         n = len(out)
         for p in lot:
             if not any(km(p[1], p[2], q[1], q[2]) < (.12 if nom == "Indigo" else .02) for q in out):
@@ -198,7 +213,6 @@ def main():
         k = sum(bool(p[4]) for p in out[n:])
         src.append([nom, page, lic, int(k > 0)])
         print(f"{nom} : {len(out) - n} parkings, {k} avec prix, {sum(bool(p[6]) for p in out[n:])} suivis en direct")
-    f = HERE / "webapp" / "data" / "parkings.json"
     f.write_text(json.dumps({"maj": time.strftime("%Y-%m-%d"), "src": src, "p": out}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"parkings.json : {len(out)} parkings, {f.stat().st_size // 1024} Ko")
 

@@ -25,12 +25,25 @@ Elle s'ouvre sur http://localhost:8124. Un double-clic sur `index.html` ne suffi
 | Autres routes possibles | en direct, gardées 24 h | OpenStreetMap, moteur Valhalla hébergé par FOSSGIS |
 | Vacances scolaires, jours fériés | en direct, gardés 7 jours | Éducation nationale, calendrier.api.gouv.fr |
 | Places libres dans les parkings | en direct (Nantes, Rennes, Bordeaux, Angers, Strasbourg, Aix-Marseille) | Villes et métropoles |
-| Tarifs des péages | préparés par script, une fois par an | VINCI Autoroutes, APRR et AREA |
+| Tarifs des péages | préparés par script | VINCI Autoroutes, APRR et AREA |
 | Parkings et leurs prix | préparés par script | Villes et métropoles, Saemes, Indigo |
 | Bornes de recharge rapide | préparées par script | Fichier national IRVE, via ODRÉ |
 | Visites sur place | en direct, gardées 7 jours | Wikipédia |
 | Itinéraires entre les 52 villes | préparés par script | IGN, BD TOPO |
 | Horaires de train, normales météo | préparés par script | SNCF, Open-Meteo |
+
+## Rafraîchissement automatique
+
+Chaque lundi matin, `.github/workflows/donnees.yml` lance `rafraichir.py` : horaires de train, bornes, parkings, relevé de secours des carburants et péages. Le site est ensuite republié.
+
+- **Une donnée suspecte n'est jamais publiée.** Si un service est en panne ou répond à moitié, l'ancien fichier est gardé et les autres données continuent.
+- Dans ce cas, la tâche finit en rouge. Le détail est dans son résumé, onglet « Actions » du dépôt.
+- Pour la lancer à la main : onglet « Actions », « Données de la semaine », « Run workflow ». Ou, sur ton ordinateur : `python rafraichir.py`.
+- GitHub enregistre les nouvelles données dans le dépôt : fais un `git pull` avant de modifier ta copie.
+
+Restent à la main : les itinéraires entre villes (deux heures de calcul), les normales météo, et les prix notés dans `build_webapp.py` (`PEAGES` et `FORFAITS`, à revoir après chaque 1er février).
+
+## Les scripts, un par un
 
 Les scripts ci-dessous préparent les données. Prérequis : Python 3.9 ou plus récent, sans aucune librairie à installer.
 
@@ -103,7 +116,7 @@ python build_peages.py
 - Télécharge les grilles officielles de VINCI Autoroutes (ASF, Cofiroute, Escota) et d'APRR/AREA.
 - Place chaque gare sur la carte grâce à l'IGN : 519 gares sur 540. Celles que leur nom ne suffit pas à placer sont dans `A_LA_MAIN`.
 - Écrit `peages.json`.
-- **À refaire chaque année, après le 1er février** : c'est la date des hausses.
+- Les prix augmentent chaque année au 1er février : la tâche hebdomadaire reprend les nouvelles grilles.
 
 `peages.py` retrouve ensuite les gares d'un trajet d'après son tracé. La même logique existe en JavaScript (`webapp/js/tolls.js`) pour les trajets calculés en direct : **changer les deux ensemble**.
 
@@ -136,6 +149,7 @@ python build_webapp.py
 | `build_peages.py` | Grilles officielles des péages → `peages.json` |
 | `peages.py` | Retrouve les gares et le prix d'un trajet |
 | `build_parkings.py` | Parkings et prix → `webapp/data/parkings.json` |
+| `rafraichir.py` | Lance les scripts ci-dessus, contrôle chaque résultat, garde l'ancien en cas de doute |
 | `build_webapp.py` | Assemble les données → `webapp/data/` |
 | `lancer.py` | Ouvre la webapp sur ton ordinateur |
 | `webapp/js/core.js` | Données, réglages, calculs, classement |
