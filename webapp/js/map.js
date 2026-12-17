@@ -1,11 +1,17 @@
-// Carte interactive légère : fond de plan IGN, déplacement, zoom, tracé et étiquettes.
-const TILE = (z, x, y) => `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX=${z}&TILEROW=${y}&TILECOL=${x}`;
+// Carte interactive légère : fond de plan IGN en France, OpenStreetMap quand le trajet passe la frontière, déplacement, zoom, tracé et étiquettes.
+const OSM = (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png?`;
+const IGN = (z, x, y) => `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX=${z}&TILEROW=${y}&TILECOL=${x}`;
 const MIN = 5, MAX = 17, SIZE = 256;
 const world = c => { const s = Math.sin(c.la * Math.PI / 180); return [(c.lo + 180) / 360 * SIZE, (.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * SIZE] };
 const unworld = ([x, y]) => ({ lo: x / SIZE * 360 - 180, la: Math.atan(Math.sinh(Math.PI * (1 - 2 * y / SIZE))) * 180 / Math.PI });
 const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
 
 export class RoadMap {
+  /** Change de fond : l'IGN ne détaille que la France. */
+  world(on) {
+    if (!!on === !!this.osm) return; this.osm = !!on; for (const i of this.tiles.values()) i.remove(); this.tiles.clear();
+    const a = this.el.querySelector(".attr"); a.textContent = on ? "© OpenStreetMap" : "© IGN"; a.href = on ? "https://www.openstreetmap.org/copyright" : "https://geoservices.ign.fr/";
+  }
   constructor(el, layout) {
     this.el = el; this.layout = layout; this.z = 6; this.c = world({ la: 46.6, lo: 2.4 }); this.tiles = new Map(); this.base = this.c;
     el.innerHTML = `<div class="tiles"></div><svg class="way" aria-hidden="true"></svg><div class="marks"></div>
@@ -68,7 +74,7 @@ export class RoadMap {
   draw(settled) {
     const W = this.el.clientWidth, H = this.el.clientHeight; if (!W || !H) return;
     const k = 2 ** this.z, iz = Math.max(MIN, Math.min(MAX, Math.round(this.z + (devicePixelRatio > 1.4 ? .6 : .1)))), n = 2 ** iz, s = k / n * SIZE, ox = W / 2 - this.c[0] * k, oy = H / 2 - this.c[1] * k;
-    const want = new Set();
+    const want = new Set(), TILE = this.osm ? OSM : IGN;
     for (let y = Math.max(0, Math.floor(-oy / s)); y <= Math.min(n - 1, Math.floor((H - oy) / s)); y++) for (let x = Math.max(0, Math.floor(-ox / s)); x <= Math.min(n - 1, Math.floor((W - ox) / s)); x++) {
       const id = `${iz}/${x}/${y}`; want.add(id);
       if (!this.tiles.has(id)) { const i = new Image(); i.alt = ""; i.draggable = false; i.decoding = "async"; i.dataset.l = ""; i.onload = () => { delete i.dataset.l; delete i.dataset.e; this.clean() }; i.onerror = () => { i.dataset.e = 1; delete i.dataset.l; this.clean(); const r = +(i.dataset.r || 0) + 1; if (r < 5) { i.dataset.r = r; setTimeout(() => { if (i.isConnected) i.src = TILE(iz, x, y) + "&r=" + r }, 1500 * r) } }; i.src = TILE(iz, x, y); this.tl.append(i); this.tiles.set(id, i) }

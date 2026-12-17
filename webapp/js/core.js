@@ -1,6 +1,7 @@
 // Données, réglages et calculs : aucune écriture dans la page ici.
 import {stations,forecast,quickRoute,fullRoute,osmRoutes,holidays,chargers} from "./live.js";
 import {loadTolls,tollParts} from "./tolls.js";
+import {PAYS,NATIONAL,ccOf} from "./pays.js";
 
 const get=(u)=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
 export const [DATA,ROUTES]=await Promise.all([get("data/donnees.json").then(d=>d||{meta:{}}),get("data/routes.json").then(r=>r||{soc:[],tar:[],fix:{},r:{},net:[],defaut:.105})]);
@@ -75,8 +76,10 @@ const RAW=[
 ["Cholet",47.060,-0.879,"cen","c","","calme",0],
 ["Les Herbiers",46.871,-1.013,"atl","n","","calme",0]];
 
-export const CITIES=RAW.map((r,i)=>({i,n:r[0],la:r[1],lo:r[2],z:r[3],r:r[4],ax:r[5],t:r[6].split(" "),dest:r[7]!==0}));
+export const CITIES=RAW.map((r,i)=>({i,n:r[0],la:r[1],lo:r[2],z:r[3],r:r[4],ax:r[5],t:r[6].split(" "),dest:r[7]!==0,cc:"FR"}));
+for(const v of DATA.voisines||[]) CITIES.push({i:CITIES.length,n:v.nom,la:v.lat,lo:v.lon,z:v.zone,r:v.gare,ax:"",t:v.envies.split(" "),dest:true,cc:v.pays}); // pays voisins (villes_voisines.json)
 export const BASE=CITIES.length;
+export const abroad=(a,b)=>a.cc!=="FR"||b.cc!=="FR"; // l'IGN s'arrête à la frontière : ces trajets passent par OpenStreetMap
 export const TAGS=["mer","montagne","nature","ville","patrimoine","culture","gastronomie","vin","calme"];
 export const MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
 const PARIS=CITIES[0];
@@ -94,10 +97,19 @@ function railReal(a,b){ // minutes réelles -> heures ; undefined = pas de donn�
   const T=DATA.train; if(!T) return undefined;
   const m=(T[a.n]||{})[b.n]??(T[b.n]||{})[a.n];
   if(m!==undefined&&m!==null) return m/60;
-  return (a.n in T&&b.n in T)?null:undefined; // les deux villes ont des horaires mais aucun trajet trouvé
+  return (a.n in T&&b.n in T&&!abroad(a,b))?null:undefined; // les deux villes ont des horaires mais aucun trajet trouvé
 }
+const HUBS=["Paris","Lille","Bruxelles","Luxembourg","Strasbourg","Bâle","Genève","Turin","Barcelone","Biarritz"];
+const viaHub=(a,b)=>{ // trains intérieurs des pays voisins inconnus : train réel jusqu'à une grande gare, puis estimation
+  const leg=(x,y)=>Math.min(railReal(x,y)??9e9,rail1(x,y)*1.25);let m=leg(a,b);
+  for(const n of HUBS){const x=CITIES.find(c=>c.n===n);if(x&&x!==a&&x!==b)m=Math.min(m,leg(a,x)+leg(x,b)+.35)}return m};
+const foreign=c=>c.cc!=="FR"&&c.cc!=="MC"; // Monaco est desservi par la SNCF
+const GAPS=["Berne","Trèves","Cologne"]; // villes où beaucoup de trains manquent dans les horaires ouverts
+/** Temps réel, sauf entre deux villes étrangères ou vers GAPS quand il est sans commune mesure avec la distance. */
+const railSure=(a,b)=>{const r=railReal(a,b);return r!=null&&(foreign(a)&&foreign(b)||GAPS.includes(a.n)||GAPS.includes(b.n))&&r>viaHub(a,b)*1.35+.4?undefined:r};
 function railH(a,b){
-  const r=railReal(a,b); if(r!==undefined) return r;
+  const r=railSure(a,b); if(r!==undefined) return r;
+  if(abroad(a,b)) return viaHub(a,b);
   let h=rail1(a,b);
   if(a!==PARIS&&b!==PARIS){const p=rail1(a,PARIS)+rail1(PARIS,b)+.75; if(p<h) h=p}
   return h;
@@ -115,17 +127,18 @@ export function addPlace(p){
   const same=CITIES.find(c=>hav(c,p)<(c.i<BASE?4:.3)&&(c.n===p.n||c.lb===p.lb));
   if(same) return same.i;
   const near=CITIES.slice(0,BASE).reduce((a,c)=>hav(c,p)<hav(a,p)?c:a);
-  const c={i:CITIES.length,n:p.n,lb:p.lb||p.n,la:p.la,lo:p.lo,z:near.z,cl:near.n,r:"n",ax:"",t:[],dest:false,own:true};
+  const c={i:CITIES.length,n:p.n,lb:p.lb||p.n,la:p.la,lo:p.lo,z:near.z,cl:near.n,r:"n",ax:"",t:[],dest:false,own:true,cc:p.cc||ccOf(p)};
   CITIES.push(c);
-  if(!st.own.some(o=>o.lb===c.lb)) st.own=[...st.own,{n:c.n,lb:c.lb,la:c.la,lo:c.lo}];
+  if(!st.own.some(o=>o.lb===c.lb)) st.own=[...st.own,{n:c.n,lb:c.lb,la:c.la,lo:c.lo,cc:c.cc}];
   return c.i;
 }
 export const label=c=>c.lb||c.n;
 
 // --- réglages, gardés dans le navigateur ---
-export const st={dep:5,mo:new Date().getMonth(),wk:0,mh:4,bu:150,nb:2,modes:["train","car","cov"],tags:[],wx:"mild",fu:"e10",px:null,pe:null,veh:"th",fc:6.5,fh:4.9,fp:5.8,er:50,bat:60,ec:18,pw:120,ph:.2,pp:.55,cr:.065,hd:"09:00",nt:1,hp:90,rp:35,own:[],fav:[],tab:"solo",ppl:[{n:"Léa",c:5},{n:"Hugo",c:3},{n:"Inès",c:0}]};
+export const st={dep:5,mo:new Date().getMonth(),wk:0,mh:4,bu:150,nb:2,modes:["train","car","cov"],tags:[],wx:"mild",fu:"e10",px:null,pe:null,veh:"th",fc:6.5,fh:4.9,fp:5.8,er:50,bat:60,ec:18,pw:120,ph:.2,pp:.55,cr:.065,hd:"09:00",nt:1,hp:90,rp:35,ou:["fr","etr"],vig:[],own:[],fav:[],tab:"solo",ppl:[{n:"Léa",c:5},{n:"Hugo",c:3},{n:"Inès",c:0}]};
 try{Object.assign(st,JSON.parse(localStorage.getItem("voyage-inverse")||"null")||{})}catch{}
-{const own=st.own;st.own=[];for(const p of own) addPlace(p);const ok=i=>CITIES[i]?i:5;st.dep=ok(st.dep);for(const p of st.ppl) p.c=ok(p.c)}
+{ // les rangs enregistrés avant l'ajout de villes proposées sont recalculés à partir des lieux de l'utilisateur
+  const old=st.base||RAW.length,own=st.own;st.own=[];const at=own.map(p=>addPlace(p)),fix=i=>i>=old?at[i-old]??5:CITIES[i]?i:5;st.dep=fix(st.dep);for(const p of st.ppl)p.c=fix(p.c);st.base=BASE}
 export const save=()=>{try{localStorage.setItem("voyage-inverse",JSON.stringify(st))}catch{}};
 export const params=()=>({pe:st.pe,cr:st.cr});
 
@@ -179,9 +192,13 @@ export async function loadFuel(){
   const f=await stations();GRID=index(f.S);AROUND.clear();
   FUEL=f;return f;
 }
+let FRMED={};
+/** Prix médian de toutes les stations françaises hors autoroute, pour comparer avec les pays voisins ; 0 si inconnu. */
+export function frPrice(){const f=fi(),k=FUEL?.at+"|"+f;if(!FUEL)return 0;if(!(k in FRMED)){const v=FUEL.S.filter(s=>!s[4]&&s[5][f]).map(s=>s[5][f]).sort((a,b)=>a-b);FRMED={[k]:v.length?median(v):0}}return FRMED[k]}
 export const inBox=(s,w,n,e)=>FUEL?boxOf(GRID,FUEL.S,s,w,n,e):[];
 const median=v=>{const m=v.length>>1;return v.length%2?v[m]:(v[m-1]+v[m])/2};
 export function around(c){ // prix médian et station la moins chère à moins de 15 km (30 km si la zone est vide)
+  if(c.cc!=="FR"){const p=NATIONAL.p[c.cc];return p?{med:[p[0],p[1],p[1],0,0,p[2]],bas:FU.map(()=>null),R:0,n:0,cc:c.cc}:null} // à l'étranger : moyenne du pays
   if(!FUEL) return null; if(AROUND.has(c.i)) return AROUND.get(c.i);
   const at=r=>inBox(c.la-r/111,c.lo-r/75,c.la+r/111,c.lo+r/75).map(i=>[i,hav(c,{la:FUEL.S[i][0],lo:FUEL.S[i][1]})]).filter(x=>x[1]<=r&&!FUEL.S[x[0]][4]);
   let R=15,L=at(R); if(L.length<3){R=30;L=at(R)}
@@ -237,10 +254,16 @@ export function mainRoad(a,b){ // itinéraire connu entre deux lieux, null sinon
 const wrap=(x,rev)=>({x,rev,km:x[0]/1000,h:x[1]/3600,paid:x[2].reduce((s,p)=>s+p[1],0)/1000,soon:!!x[4]});
 const summer=()=>+(st.mo>4&&st.mo<9);
 /** Péages d'un itinéraire : [{ ok: prix officiel ou non, e: euros, km, n: gares, ouvrage ou société }]. */
-export const tolls=(r,P)=>[...r.x[2].filter(([c])=>ROUTES.fix[c]).map(([c,m])=>({ok:true,fix:true,e:ROUTES.fix[c][summer()],km:m/1000,n:ROUTES.soc[c]})),
+export const tolls=(r,P)=>[...r.x[2].filter(([c])=>ROUTES.fix[c]).map(([c,m])=>{const f=ROUTES.fix[c],two=P.rt!==false&&f[2];return {ok:true,fix:true,two:!!two,e:two||f[summer()],km:m/1000,n:ROUTES.soc[c]}}), // 3e prix : la moitié d'un aller-retour
   ...(r.x[5]&&P.pe==null?(r.rev?r.x[5].slice().reverse():r.x[5]).map(([ok,c,m,n])=>({ok:!!ok,e:c/100,km:m/1000,n:ok&&r.rev?n.split(" > ").reverse().join(" > "):n})).sort((a,b)=>b.ok-a.ok)
     :r.x[2].filter(([c])=>!ROUTES.fix[c]).map(([c,m])=>({ok:false,e:m/1000*(P.pe??rate(ROUTES.soc[c])),km:m/1000,n:ROUTES.soc[c]})))];
-const rate=n=>ROUTES.tar[ROUTES.soc.indexOf(n)]??ROUTES.defaut;
+const LOCAL="Autoroutes ",rate=n=>(n.startsWith(LOCAL)?Object.values(PAYS).find(p=>LOCAL+p.en===n)?.r:ROUTES.tar[ROUTES.soc.indexOf(n)])??ROUTES.defaut;
+/** Pays traversés hors de France : { BE: [mètres, mètres d'autoroute] } ; ferry : traversée en bateau ou en navette. */
+export const crossed=r=>r?.x[6]?.c||{};
+export const ferry=r=>!!r?.x[6]?.f;
+/** Vignettes d'autoroute à acheter pour ces routes : [{ cc, n, e: euros pour la voiture }]. */
+export const vignettes=L=>Object.entries(PAYS).filter(([cc,p])=>p.vig&&!st.vig.includes(cc)&&L.some(r=>(crossed(r)[cc]?.[1]||0)>2000)).map(([cc,p])=>({cc,n:p.vig.n,e:p.vig.e,s:p.vig.s}));
+export const vigE=L=>vignettes(L).reduce((s,v)=>s+v.e,0);
 export const tollOf=(r,P)=>tolls(r,P).reduce((s,x)=>s+x.e,0);
 export const works=r=>r.x[2].filter(([c])=>ROUTES.fix[c]).map(([c])=>ROUTES.soc[c]);
 export function drive(a,b,P){ // un aller en voiture : km, heures et péage en euros pour la voiture entière
@@ -262,8 +285,8 @@ const socId=n=>{let i=ROUTES.soc.indexOf(n);if(i<0){i=ROUTES.soc.push(n)-1;ROUTE
 function cutParts(pts,m,sec,nom,at){
   const L=[0],out=[];for(let k=1;k<pts.length;k++)L.push(L[k-1]+hav(pts[k-1],pts[k]));const tot=L[L.length-1]||1;
   let a=0,cur=at(pts[0],""),seen=0;
-  const cut=k=>{if(k<=a)return;const q=(L[k]-L[a])/tot,t=cur.n?"":nom;out.push({q:cur.n||t,n:cur.n,nom:t,m:m*q,s:sec*q,pay:cur.pay,p:thin(pts.slice(a,k+1))});a=k};
-  for(let k=1;k<pts.length;k++)if(L[k]-seen>1.2){seen=L[k];const w=at(pts[k],cur.n);if(w.n!==cur.n||w.pay!==cur.pay){cut(k);cur=w}}
+  const cut=k=>{if(k<=a)return;const q=(L[k]-L[a])/tot,t=cur.n?"":nom;out.push({q:cur.n||t,n:cur.n,nom:t,m:m*q,s:sec*q,pay:cur.pay,cc:cur.cc,p:thin(pts.slice(a,k+1))});a=k};
+  for(let k=1;k<pts.length;k++)if(L[k]-seen>1.2){seen=L[k];const w=at(pts[k],cur.n);if(w.n!==cur.n||w.pay!==cur.pay||w.cc!==cur.cc){cut(k);cur=w}}
   cut(pts.length-1);return out;
 }
 function shape(r,full){ // réponse de l'IGN -> liste de tronçons
@@ -300,6 +323,11 @@ function gather(dist,time,parts,loose){ // tronçons -> même format que les tra
 /** Charge le détail d'un trajet. `step` est appelé à chaque progrès ; les péages peuvent arriver après le tracé. */
 export async function loadRoute(a,b,step,signal){
   let r=road(a,b);
+  if(abroad(a,b)){
+    if(r&&r.x[3])return step("ok");
+    const [T]=await Promise.all([osmRoutes(a,b,{alternates:2},signal),loadTolls()]);
+    LIVE.set(key(a,b),fromOsm(T[0],PACE,true));return step("ok");
+  }
   if(r&&!r.x[3]){
     const [i,j]=a.i<b.i?[a.i,b.i]:[b.i,a.i];
     if(!FILES.has(i)) FILES.set(i,get(`data/routes/${i}.json`));
@@ -327,17 +355,30 @@ const motorway=(p,last)=>{ // numéro de l'autoroute connue à cet endroit ; on 
   return first};
 const dec6=s=>{const o=[];let i=0,y=0,x=0;while(i<s.length){for(const k of [0,1]){let r=0,b=0,c;do{c=s.charCodeAt(i++)-63;r|=(c&31)<<b;b+=5}while(c>=32);const v=r&1?~(r>>1):r>>1;if(k)x+=v;else y+=v}o.push({la:y/1e6,lo:x/1e6})}return o};
 const REF=/^([ANDM]) ?(\d+[A-Za-z]*)/;
-function fromOsm(t,f){ // trajet OpenStreetMap -> même format que l'IGN ; f : facteur de durée pour comparer avec l'IGN
-  const parts=[];
+const PACE=.93; // les durées de Valhalla sont un peu plus longues que celles de l'IGN
+const SIGN=/^([A-Z]{1,3})[- ]?(\d+[A-Za-z]?)$/,sign=(L,cc)=>{const R=L.map(n=>n.match(SIGN)).filter(Boolean),eu=R.find(m=>m[1]==="E"),nat=R.filter(m=>m[1]!=="E"&&m[1]!=="CR").sort((x,y)=>(x[1][0]==="A"?0:1)-(y[1][0]==="A"?0:1))[0],m=cc==="BE"?eu||nat:nat||eu;return m?m[1]==="E"?"E"+(+m[2]||m[2]):(cc==="ES"&&m[1].length>1?m[1]+"-":m[1])+m[2]:""}; // numéro affiché sur les panneaux du pays
+const byBorder=p=>p.la<42.75&&p.lo>2.6?"A9":p.la<44&&p.lo>7.2?"A8":p.la<43.55&&p.lo<-1.45?"A63":p.la>45&&p.la<45.35&&p.lo>6.3?"A43":""; // bouts d'autoroute entre la dernière grande ville et la frontière
+const FREE_ES=/^(AP-7|AP-2|E15|E90)$/; // gratuites depuis 2021, mais confondues avec l'A9 par le moteur
+const TUNNELS=[["le tunnel du Mont-Blanc",45.862,6.909],["le tunnel du Fréjus",45.113,6.69]]; // à cheval sur la frontière, prix fixe
+// sociétés des autoroutes payantes proches des frontières, absentes des trajets préparés
+const EDGE={A1:"SANEF",A2:"SANEF",A4:"SANEF",A26:"SANEF",A16:"SANEF",A29:"SANEF",A8:"ESCOTA",A9:"ASF",A63:"ASF",A36:"APRR",A40:"ATMB",A41:"AREA",A43:"SFTRF"};
+export function fromOsm(t,f,out){ // trajet OpenStreetMap -> même format que l'IGN ; f : facteur de durée pour comparer avec l'IGN ; out : le trajet sort de France
+  const parts=[];let here=null;
   for(const l of t.legs){const P=dec6(l.p);
     for(const [names,km,s,toll,i,j] of l.m){
       const pts=P.slice(i,j+1);if(pts.length<2)continue;
       const refs=names.map(n=>n.match(REF)).filter(Boolean).map(m=>m[1]+m[2]).sort(),euro=/^E ?\d/.test(names[0]||"")||!refs.length&&km>8;
       // une route européenne (E 602) couvre plusieurs routes françaises : on retrouve laquelle, point par point
-      const at=(p,last)=>{const n=euro?motorway(p,last)||refs[0]||"":refs[0]||"",c=toll?payee(n,p):-1;return {n,pay:c===-1||(c===undefined&&/^[NDM]/.test(n))?null:c===undefined?"":ROUTES.soc[c]}};
+      const at=(p,last)=>{
+        here=out?ccOf(p,here):"FR";const tun=out&&toll&&TUNNELS.find(x=>hav(p,{la:x[1],lo:x[2]})<7.5);
+        if(here!=="FR"){const n=sign(names,here);return {n,cc:here,pay:tun?tun[0]:toll&&PAYS[here].r&&!(here==="ES"&&FREE_ES.test(n))?LOCAL+PAYS[here].en:null}}
+        const w=atFr(p,last);w.cc=here;if(out&&euro&&!w.n){w.n=byBorder(p);if(w.n&&toll)w.pay="";else if(!w.n)w.n=(names.find(n=>/^E ?\d/.test(n))||"").replace(" ","").replace(/^E0/,"E")}if(tun)w.pay=tun[0];else if(w.pay===""&&out)w.pay=EDGE[w.n]||"";return w};
+      const atFr=(p,last)=>{const n=euro?motorway(p,last)||refs[0]||"":refs[0]||"",c=toll?payee(n,p):-1;return {n,pay:c===-1||(c===undefined&&/^[NDM]/.test(n))?null:c===undefined?"":ROUTES.soc[c]}};
       parts.push(...cutParts(pts,km*1000,s*f,/^E ?\d/.test(names[0]||"")?"":names[0]||"",at));
     }}
-  return gather(t.km*1000,t.s*f,parts,true);
+  const x=gather(t.km*1000,t.s*f,parts,true);
+  if(out){const c={};for(const g of parts)if(g.cc!=="FR"){const q=c[g.cc]||=[0,0];q[0]+=g.m;if(/^A\d|^S\d/.test(g.n))q[1]+=g.m}x[6]={c,...(t.f?{f:1}:{})}}
+  return x;
 }
 const thin=P=>{const o=[P[0]];for(let i=1;i<P.length-1;i++)if(hav(o[o.length-1],P[i])>.05)o.push(P[i]);o.push(P[P.length-1]);return o};
 const cellsOf=S=>{const c=new Set();for(const g of S)for(let i=1;i<g.p.length;i++){const a=g.p[i-1],b=g.p[i],n=Math.max(1,Math.ceil(hav(a,b)/.6));for(let k=0;k<n;k++)c.add(Math.round((a.la+(b.la-a.la)*k/n)/.01)*10000+Math.round((a.lo+(b.lo-a.lo)*k/n)/.014))}return c};
@@ -359,7 +400,7 @@ export async function loadVariants(a,b,step,signal){
   const add=(t,kind)=>{
     const h=t.s*f/3600,easy=kind==="free"||kind==="small";
     if(h>r0.h*(easy?1.9:1.2)+.25||t.km>r0.km*(easy?1.6:1.35)+10)return;
-    const x=fromOsm(t,f),v={id:"v"+(++n),kind,x},c=cellsOf(stepsOf(v));
+    const x=fromOsm(t,f,abroad(a,b)),v={id:"v"+(++n),kind,x},c=cellsOf(stepsOf(v));
     if(seen.some(s=>shared(c,s)>(easy?.85:.78)))return;
     if(kind==="free"&&x[2].reduce((s,p)=>s+p[1],0)>r0.paid*300)return;
     seen.push(c);L.push(v);step();
@@ -367,7 +408,7 @@ export async function loadVariants(a,b,step,signal){
   const ask=(o,kind)=>osmRoutes(a,b,o,signal).then(T=>T.forEach(t=>add(t,kind))).catch(e=>{if(e.name==="AbortError")throw e;L.miss=true});
   try{
     const [T]=await Promise.all([osmRoutes(a,b,{alternates:2},signal),loadTolls()]);
-    if(Math.abs(T[0].km/r0.km-1)<.05)f=Math.max(.75,Math.min(1.15,r0.x[1]/T[0].s)); // même route des deux côtés : on aligne les durées
+    if(abroad(a,b))f=PACE;else if(Math.abs(T[0].km/r0.km-1)<.05)f=Math.max(.75,Math.min(1.15,r0.x[1]/T[0].s)); // même route des deux côtés : on aligne les durées
     T.forEach(t=>add(t,"alt"));
   }catch(e){if(e.name==="AbortError")throw e;L.miss=true;return step()}
   if(r0.paid>5)await ask({tolls:false},"free");
@@ -412,7 +453,7 @@ export function options(o,d,P){ // tous les modes, aller : h ; coût A/R par per
   const res={};
   const D=drive(o,d,P),km=D.km;
   // voiture
-  const A=(x,y,D)=>energy(D.km*2,literPrice(x)).cost+2*D.toll;
+  const A=(x,y,D)=>energy(D.km*2,literPrice(x)).cost+2*D.toll+vigE([D.r]);
   res.car={h:D.h+chargeH(km),cost:A(o,d,D)/P.nb,km,real:D.real};
   // covoiturage
   if(km>=60) res.cov={h:D.h*1.1+.25,cost:2*Math.max(5,km*P.cr),km};
@@ -424,7 +465,7 @@ export function options(o,d,P){ // tous les modes, aller : h ; coût A/R par per
   if(rh!==null){
     const rk=hav(oR,dR)*1.15;
     const lo=2*Math.max(10,rk*.06),hi=2*Math.max(15,rk*.18);
-    res.train={h:rh+acc,cost:(lo+hi)/2+accC,lo:lo+accC,hi:hi+accC,via,real:railReal(oR,dR)!==undefined};
+    res.train={h:rh+acc,cost:(lo+hi)/2+accC,lo:lo+accC,hi:hi+accC,via,real:railSure(oR,dR)!==undefined};
   }
   return res;
 }
@@ -448,11 +489,12 @@ function tagScore(c){
   return {s:hit.length/st.tags.length,hit};
 }
 
+const wanted=d=>st.ou.includes(d.cc==="FR"?"fr":"etr"); // France, pays voisins, ou les deux
 export function computeSolo(){
   const o=CITIES[st.dep],P={...params(),nb:st.nb};
   const out=[];
   for(const d of CITIES){
-    if(!d.dest||d===o||hav(o,d)<25) continue;
+    if(!d.dest||d===o||hav(o,d)<25||!wanted(d)) continue;
     const ts=tagScore(d); if(st.tags.length&&!ts.hit.length) continue;
     const opts=options(o,d,P), b=best(opts); if(!b) continue;
     const w=wxScore(d,st.mo,st.wx);
@@ -467,7 +509,7 @@ export function computeGrp(){
   const or=st.ppl.map(p=>CITIES[p.c]);
   const out=[];
   for(const d of CITIES){
-    if(!d.dest) continue;
+    if(!d.dest||!wanted(d)) continue;
     const ts=tagScore(d); if(st.tags.length&&!ts.hit.length) continue;
     const legs=or.map(o=>o===d||hav(o,d)<25?{h:0,cost:0,m:"home"}:best(options(o,d,P)));
     if(legs.some(l=>!l)) continue;

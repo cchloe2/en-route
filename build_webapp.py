@@ -28,7 +28,9 @@ PEAGE_DEFAUT = .105
 PAS = .02  # taille des cases de la table des tronçons payants, en degrés
 # Ouvrages à prix fixe, par passage : [hors été, été (juin à septembre)]. Prix 2026 publiés. A86 : tarif officiel d'un samedi en journée, sans badge (il va de 1,70 à 14,90 € selon l'heure).
 FORFAITS = {"le pont de l'île de Ré": [4, 8], "le pont de Normandie": [5.9, 5.9], "le pont de Tancarville": [2.8, 2.8],
-            "le viaduc de Millau": [11.3, 13.8], "le tunnel Duplex A86": [11.8, 11.8]}
+            "le viaduc de Millau": [11.3, 13.8], "le tunnel Duplex A86": [11.8, 11.8],
+            # tarifs officiels au 1er janvier 2026 côté France : 55,50 € l'aller, 69,20 € l'aller-retour sous 7 jours (3e nombre : la moitié)
+            "le tunnel du Mont-Blanc": [55.5, 55.5, 34.6], "le tunnel du Fréjus": [55.5, 55.5, 34.6]}
 
 
 def ouvrage(num, soc):
@@ -198,13 +200,29 @@ def main():
         data["meta"]["climat"] = c["meta"]["periode"].replace("-", " à ")
         print(f"Climat : {len(c['climat'])} villes")
     if ph:
-        data["photos"] = {k: v for k, v in ph.items() if (HERE / "webapp" / v["f"]).exists()}
+        data["photos"] = {k: v for k, v in ph.items() if v["f"].startswith("https://thumb.wikimedia.org/") or (HERE / "webapp" / v["f"]).exists()}
         print(f"Photos : {len(data['photos'])} destinations")
+    voisines = lire("villes_voisines.json") or []
+    data["voisines"] = [{k: v for k, v in x.items() if k != "alias"} for x in voisines]
     print(f"donnees.json : {ecrire('donnees.json', data)} Ko")
     if brut:
         tarifs = HERE / "peages.json"
         grille = Peages(tarifs, lambda soc: PEAGES.get(soc, PEAGE_DEFAUT)) if tarifs.exists() else None
         routes, detail = itineraires(brut["routes"], [v["nom"] for v in lire("villes.json")], grille)
+        ext = lire("itineraires_voisins.json")
+        if ext:  # trajets vers les pays voisins, calculés par build_voisins.mjs
+            rang = {n: i for i, n in enumerate([v["nom"] for v in lire("villes.json")] + [v["nom"] for v in voisines])}
+            soc = routes["soc"]
+            for cle, (m, s, payant, peage, pays) in ext["r"].items():
+                a, b = (rang.get(x) for x in cle.split("|"))
+                if a is None or b is None:
+                    continue
+                for x in payant:
+                    if x not in soc:
+                        soc.append(x)
+                        routes["tar"].append(PEAGE_DEFAUT)
+                routes["r"][f"{a}|{b}"] = [m, s, [[soc.index(x), k] for x, k in payant.items()], None, 0, peage, pays]
+            print(f"Pays voisins : {len(ext['r'])} trajets")
         if grille:
             shutil.copyfile(tarifs, OUT / "peages.json")  # pour chiffrer aussi les trajets calculés en direct
             lus = [x[5] for x in routes["r"].values() if len(x) > 5]

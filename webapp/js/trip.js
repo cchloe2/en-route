@@ -26,7 +26,7 @@ export function tour(o,d,P,n){
     k+=x.km;h+=x.h;toll+=x.toll;paid+=x.r?x.r.paid:0;x.k1=k;x.t1=h;
   });
   const R=direct(n)?drive(d,o,P):null,bk=n<2?{km:0,toll:0,paid:0}:R?{km:R.km,toll:R.toll,paid:R.r?R.r.paid:0,h:R.h}:{km:k,toll,paid,h};
-  return {L,S,km:k,h,paid,known:L.every(x=>x.r),soon:L.some(x=>x.r?.soon)||!!R?.r?.soon,works:[...new Set(L.flatMap(x=>x.r?works(x.r):[]))],
+  return {L,S,km:k,h,paid,roads:[...L.map(x=>x.r),R?.r].filter(Boolean),known:L.every(x=>x.r),soon:L.some(x=>x.r?.soon)||!!R?.r?.soon,works:[...new Set(L.flatMap(x=>x.r?works(x.r):[]))],
     fees:n<2||!direct(n)?L.flatMap(x=>x.r?tolls(x.r,P).map(t=>({...t,n2:n<2?1:2})):[]):[...L.flatMap(x=>x.r?tolls(x.r,P):[]),...(R?.r?tolls(R.r,P):[])].map(t=>({...t,n2:1})),
     all:{km:k+bk.km,toll:toll+bk.toll,paid:paid+bk.paid},bk};
 }

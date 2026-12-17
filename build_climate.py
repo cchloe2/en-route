@@ -67,10 +67,17 @@ def main():
     ap.add_argument("--fin", type=int, default=2024)
     ap.add_argument("--sortie", default=str(HERE / "climat.json"))
     ap.add_argument("--pause", type=float, default=1.5, help="secondes entre deux appels (politesse envers l'API)")
+    ap.add_argument("--completer", action="store_true", help="ne calcule que les villes absentes du fichier")
     a = ap.parse_args()
 
     cities = json.loads(Path(a.villes).read_text(encoding="utf-8"))
+    voisines = HERE / "villes_voisines.json"
+    if voisines.exists() and a.villes == str(HERE / "villes.json"):
+        cities += json.loads(voisines.read_text(encoding="utf-8"))
     out = {}
+    if a.completer:  # garde les villes déjà calculées
+        out = json.loads(Path(a.sortie).read_text(encoding="utf-8"))["climat"]
+        cities = [c for c in cities if c["nom"] not in out]
     for k, c in enumerate(cities, 1):
         print(f"[{k}/{len(cities)}] {c['nom']}")
         tmax, pluie = monthly_normals(fetch(c["lat"], c["lon"], a.debut, a.fin)["daily"])

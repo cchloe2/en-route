@@ -1,8 +1,9 @@
 // Interface : formulaire, classement, carte de France et fiche itinéraire.
 import {CITIES,BASE,TAGS,MOIS,DATA,ROUTES,PHOTOS,st,save,params,hav,addPlace,label,WEEKENDS,weekendMonth,TODAY,LAST,iso,day,loadForecast,sky,FU,FUN,fi,FUEL,loadFuel,inBox,around,along,literPrice,net,loadRoute,tollOf,
-  CONSO,isEV,energy,co2Car,PLUGS,loadPlugs,plugBox,chargeStops,variants,picked,pickRoute,forgetPicks,stepsOf,roadOf,loadVariants,CAL,loadCalendar,busy,rush,LV,CO2,options,wxScore,computeSolo,computeGrp} from "./core.js";
+  CONSO,isEV,energy,co2Car,PLUGS,loadPlugs,plugBox,chargeStops,variants,picked,pickRoute,forgetPicks,stepsOf,roadOf,loadVariants,CAL,loadCalendar,busy,rush,LV,CO2,options,wxScore,computeSolo,computeGrp,abroad,crossed,ferry,vignettes,vigE,frPrice} from "./core.js";
+import {PAYS,ZONES,NATIONAL,ccOf,around as lands} from "./pays.js";
 import {T,reset,points,legs,nights,direct,addStop,tour,others,timeAt,timeline,waited,riders} from "./trip.js";
-import {places,whereAmI,roadWeather,sights} from "./live.js";
+import {places,whereAmI,roadWeather,sights,holidaysIn} from "./live.js";
 import {RoadMap} from "./map.js";
 import {LOTS,loadLots,lotsNear,parkCost,refreshFree} from "./parking.js";
 import {dayOptions,pick as bestOf,weatherAt} from "./depart.js";
@@ -11,7 +12,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):"";
 const aN=n=>n.replace(/^Le /,"au ").replace(/^Les /,"aux ").replace(/^Île/,"à l'île").replace(/^Gorges/,"aux gorges").replace(/^(?!au |aux |à )/,"à ");
-const deN=n=>n.replace(/^Le /,"du ").replace(/^Les /,"des ").replace(/^Île/,"de l'île").replace(/^Gorges/,"des gorges").replace(/^(?!du |des |de l)([AÀEÉIOUYH]?)/,(m,v)=>(v?"d'":"de ")+v);
+const deN=n=>n.replace(/^Le /,"du ").replace(/^Les /,"des ").replace(/^Île/,"de l'île").replace(/^Gorges/,"des gorges").replace(/^(?!du |des |de l)((?!Heid)[AÀEÉIOUYH])?/,(m,v)=>v?"d'"+v:"de ");
 const fE=e=>Math.round(e)+" €";
 const MODE={train:"Train",car:"Voiture",cov:"Covoiturage"};
 
@@ -24,11 +25,11 @@ setFn(st.fn||(st.tab==="grp"?"amis":"idee"));
 const byName=L=>[...L].sort((a,b)=>a.n.localeCompare(b.n,"fr"));
 const opt=(c,sel)=>`<option value="${c.i}"${c.i===sel?" selected":""}>${esc(label(c))}</option>`;
 const own=sel=>{const L=CITIES.filter(c=>c.own);return L.length?`<optgroup label="Tes lieux">${L.map(c=>opt(c,sel)).join("")}</optgroup>`:""};
-const towns=(t,sel)=>`<optgroup label="${t}">${byName(CITIES.slice(0,BASE)).map(c=>opt(c,sel)).join("")}</optgroup>`;
-const cityOpts=sel=>`<option value="?">Autre lieu ou ma position…</option>`+own(sel)+towns("Villes",sel);
+const towns=(t,sel)=>["FR",...Object.keys(PAYS).filter(k=>k!=="FR").sort((a,b)=>PAYS[a].n.localeCompare(PAYS[b].n,"fr"))].map(cc=>{const L=CITIES.slice(0,BASE).filter(c=>c.cc===cc);return L.length?`<optgroup label="${cc==="FR"?t:PAYS[cc].n}">${byName(L).map(c=>opt(c,sel)).join("")}</optgroup>`:""}).join("");
+const cityOpts=sel=>`<option value="?">Autre lieu ou ma position…</option>`+own(sel)+towns("France",sel);
 function fillCities(){
   $("#dep").innerHTML=cityOpts(st.dep);
-  $("#to").innerHTML=`<option value="">${st.fn==="amis"?"Non, propose-nous":"Choisis ta destination"}</option><option value="?">Autre lieu…</option>`+own(trip)+towns("Destinations",trip);
+  $("#to").innerHTML=`<option value="">${st.fn==="amis"?"Non, propose-nous":"Choisis ta destination"}</option><option value="?">Autre lieu…</option>`+own(trip)+towns("France",trip);
   renderPpl();
 }
 $("#mo").innerHTML=`<optgroup label="Week-ends à venir, avec prévisions">`+WEEKENDS.map((w,k)=>`<option value="w${k}">${["Ce week-end","Week-end prochain","Dans deux semaines"][k]}, ${day(w[0],{day:"numeric",month:"short"})}</option>`).join("")+`</optgroup><optgroup label="Plus tard, d'après les moyennes">`+MOIS.map((m,i)=>`<option value="${i}">${cap(m)}</option>`).join("")+`</optgroup>`;
@@ -36,6 +37,7 @@ $("#mo").value=st.q??(st.wk!==null?"w"+st.wk:st.mo);if($("#mo").selectedIndex<0)
 $("#tags").innerHTML=TAGS.map(t=>`<label><input type="checkbox" value="${t}"${st.tags.includes(t)?" checked":""}>${t[0].toUpperCase()+t.slice(1)}</label>`).join("");
 $("#mh").value=st.mh;$("#bu").value=st.bu;$("#nb").value=st.nb;
 $$("#modes input").forEach(i=>i.checked=st.modes.includes(i.value));
+$$("#ou input").forEach(i=>i.checked=st.ou.includes(i.value));
 $$("#wx input").forEach(i=>i.checked=i.value===st.wx);
 $$("#veh input").forEach(i=>i.checked=i.value===st.veh);
 const NUMS=["er","bat","ec","pw","ph","pp","cr"];
@@ -51,7 +53,7 @@ function read(){
   else{const m=st.q=$("#mo").value;st.wk=m[0]==="w"?+m[1]:null;st.mo=st.wk!==null?weekendMonth(st.wk):+m}
   st.dep=+$("#dep").value;st.mh=+$("#mh").value;st.bu=+$("#bu").value;
   st.nb=Math.max(1,Math.min(7,+$("#nb").value||1));
-  st.modes=$$("#modes input:checked").map(i=>i.value);
+  st.modes=$$("#modes input:checked").map(i=>i.value);st.ou=$$("#ou input:checked").map(i=>i.value);
   st.tags=$$("#tags input:checked").map(i=>i.value);
   st.wx=($("#wx input:checked")||{}).value||"any";
   for(const k of NUMS){const e=$("#"+k),v=+e.value;if(v>0&&v<=+e.max)st[k]=v}
@@ -89,7 +91,7 @@ function modeRows(r){ // le mode retenu est déjà affiché au-dessus : ici, les
     return `<tr${via}><td>${IN[m][0].toUpperCase()+IN[m].slice(1)}</td><td>${fT(x.h,x.real)}</td><td>${euro(x,m)}</td></tr>`}).join("")+`</table>`:"";
 }
 const head=r=>`<header><h3><button type="button" data-open="${r.d.i}" aria-label="Voir l'itinéraire vers ${esc(r.d.n)}">${esc(r.d.n)}</button></h3><span class="sc">${r.score}<small>/100</small></span></header>`;
-const tagsTxt=r=>esc(r.ts.hit.length?r.ts.hit.join(", "):r.d.t.join(", "));
+const tagsTxt=r=>(r.d.cc==="FR"?"":`<b>${PAYS[r.d.cc].n}</b>, `)+esc(r.ts.hit.length?r.ts.hit.join(", "):r.d.t.join(", "));
 function cardSolo(r){
   return `<article class="c" id="c${r.d.i}" data-c="${r.d.i}">${photo(r.d)}${head(r)}<p class="k"><b>${fT(r.b.h,r.b.real)}</b> ${IN[r.b.m]}, ${euro(r.b,r.b.m)} A/R</p><p class="w">${esc(wTxt(r.w))}</p><p class="w">${tagsTxt(r)}</p>${modeRows(r)}<span class="see">Voir l'itinéraire</span></article>`;
 }
@@ -98,10 +100,17 @@ function cardGrp(r){
   return `<article class="c" id="c${r.d.i}" data-c="${r.d.i}">${photo(r.d)}${head(r)}<p class="k"><b>${fT(r.mx,mxReal(r))}</b> au plus, ${fT(r.sp,r.legs.every(l=>l.real||l.m==="home"))} d'écart</p><p class="w">${esc(wTxt(r.w))}</p><div class="leg">${r.legs.map((l,i)=>`<div${l.h===r.mx?' class="mx"':""}><span>${esc(st.ppl[i].n||"?")}, ${esc(CITIES[st.ppl[i].c].n)}</span><span>${l.m==="home"?"sur place":`${fT(l.h,l.real)} ${IN[l.m]}, ${fE(l.cost)}`}</span><i style="--w:${l.h/mx*100}%"></i></div>`).join("")}</div><span class="see">Voir les itinéraires</span></article>`;
 }
 
+let F=[0,0,1000,968]; // cadre de la carte des idées : la France, élargi quand un pays voisin est proposé
+const at=c=>{const [x,y]=xy(c);return [(x-F[0])/F[2]*100,(y-F[1])/F[3]*100]};
+function frame(){
+  const wide=[...LIST.map(r=>r.d),...ORIG].some(c=>c.cc!=="FR"),n=wide?[-85,-165,1178,1140]:[0,0,1000,968];if(n[0]===F[0]&&$("#nb2"))return;F=n;
+  const svg=$("#map svg");svg.setAttribute("viewBox",F.join(" "));
+  if(!$("#nb2"))svg.insertAdjacentHTML("afterbegin",`<path id="nb2" d="${lands().map(r=>"M"+r.map(([lo,la])=>xy({la,lo}).map(v=>v.toFixed(1)).join(" ")).join("L")+"Z").join("")}"/>`);
+}
 function drawMap(){
   if(trip!==null){drawTrip();return}
   const box=$("#map"),W=box.clientWidth,H=box.clientHeight;if(!W)return;
-  const og=new Set(ORIG.map(o=>o.i)),rank=new Map(LIST.map((r,k)=>[r.d.i,k])),at=c=>{const [x,y]=xy(c);return [x/10,y/9.68]};
+  const og=new Set(ORIG.map(o=>o.i)),rank=new Map(LIST.map((r,k)=>[r.d.i,k]));frame();
   const used=[],hit=b=>used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1])||b[0]<0||b[2]>W||b[1]<0||b[3]>H;
   const top=LIST.slice(0,3).map(r=>at(r.d));
   let h="";
@@ -117,7 +126,7 @@ function drawMap(){
     if(o){used.push([px+o[0]-w/2-1,py+o[1]-15,px+o[0]+w/2+1,py+o[1]+15]);if(o[0]||o[1])h+=`<span class="dot" style="left:${x}%;top:${y}%"></span>`}
     h+=`<button type="button" class="${o?"pin"+(k<3?" top":""):"dot"}" data-c="${r.d.i}" style="left:${o?x+o[0]/W*100:x}%;top:${o?y+o[1]/H*100:y}%" aria-label="${esc(r.d.n)}, ${t}">${o?t:""}</button>`;
   }
-  for(const c of CITIES) if(c.dest&&!rank.has(c.i)&&!og.has(c.i)){const [x,y]=at(c);h+=`<span class="dot off" style="left:${x}%;top:${y}%"></span>`}
+  for(const c of CITIES) if(c.dest&&!rank.has(c.i)&&!og.has(c.i)&&(c.cc==="FR"||F[0])){const [x,y]=at(c);h+=`<span class="dot off" style="left:${x}%;top:${y}%"></span>`}
   $("#pins").innerHTML=h;lines();
 }
 function lines(){
@@ -126,13 +135,13 @@ function lines(){
   $("#lay").innerHTML=g;
   $$("#pins [data-c]").forEach(e=>e.classList.toggle("on",+e.dataset.c===sel));
   $$("#pins .tip").forEach(e=>e.remove());
-  if(sel!==null&&t[0]){const [x,y]=xy(t[0].d),e=document.createElement("div");e.className="tip";e.textContent=t[0].d.n;e.style.cssText=`left:${Math.min(88,Math.max(12,x/10))}%;top:${y/9.68}%`;$("#pins").append(e)}
+  if(sel!==null&&t[0]){const [x,y]=at(t[0].d),e=document.createElement("div");e.className="tip";e.textContent=t[0].d.n;e.style.cssText=`left:${Math.min(88,Math.max(12,x))}%;top:${y}%`;$("#pins").append(e)}
 }
 const pick=i=>{if(i===sel||trip!==null)return;sel=i;lines()};
 
 function cards(){
   const solo=st.tab==="solo",n=LIST.length,show=all?LIST:LIST.slice(0,innerWidth<761?6:12);
-  $("#cards").innerHTML=n?show.map(solo?cardSolo:cardGrp).join(""):`<div class="empty">${solo?"Augmente le trajet maximum ou le budget, ou retire une envie.":"Personne ne doit dépasser "+fT(st.mh)+" de trajet. Augmente la limite ou le budget, ou retire une envie."}</div>`;
+  $("#cards").innerHTML=n?show.map(solo?cardSolo:cardGrp).join(""):`<div class="empty">${!st.ou.length?"Coche « France » ou « Pays voisins ».":solo?"Augmente le trajet maximum ou le budget, ou retire une envie.":"Personne ne doit dépasser "+fT(st.mh)+" de trajet. Augmente la limite ou le budget, ou retire une envie."}</div>`;
   const left=n-show.length;$("#more").hidden=left<=0;$("#more").textContent=left===1?"Afficher la dernière destination":`Afficher les ${left} autres destinations`;
 }
 // --- fiche itinéraire ---
@@ -146,7 +155,7 @@ let ON=[],ONKEY=null,PLAN=null; // stations proches de la route affichée, et ar
 function pumps(a,r,S){ // stations proposées : au départ, sur la route, sur autoroute
   if(!FUEL||isEV()) return [];
   const f=fi(),out=[],v=around(a);
-  if(v.bas[f]){const s=FUEL.S[v.bas[f][0]];out.push({id:"dep",j:v.bas[f][0],lb:"La moins chère au départ",s,p:s[5][f],d:`à ${fK(v.bas[f][1])} du départ`,k:0})}
+  if(v?.bas[f]){const s=FUEL.S[v.bas[f][0]];out.push({id:"dep",j:v.bas[f][0],lb:"La moins chère au départ",s,p:s[5][f],d:`à ${fK(v.bas[f][1])} du départ`,k:0})}
   if(!S.length) return out;
   const on=ON,free=on.filter(o=>!o.s[4]&&o.s[5][f]&&o.k>15&&o.k<r.km-5).sort((x,y)=>x.s[5][f]-y.s[5][f]||x.d-y.d)[0];
   if(free&&free.j!==out[0]?.j)out.push({id:"rte",j:free.j,lb:"La moins chère sur la route",s:free.s,p:free.s[5][f],d:`au km ${Math.round(free.k)}, à ${fK(Math.max(.1,free.d))} de l'itinéraire`,k:free.k});
@@ -162,7 +171,7 @@ function pumps(a,r,S){ // stations proposées : au départ, sur la route, sur au
 }
 const SV=["toilettes","restauration","bornes électriques"];
 const addr=s=>esc([s[2],s[2].toLowerCase().includes(s[3].toLowerCase())?"":s[3]].filter(Boolean).join(", "));
-const shield=n=>`<span class="rn ${/^[ANM]/.test(n)?n[0]:""}">${esc(n)}</span>`;
+const shield=n=>`<span class="rn ${/^[ANME]/.test(n)?n[0]:""}">${esc(n)}</span>`;
 function near(S,P0){ // villes du projet à moins de 12 km de la route
   const P=S.flatMap(g=>{const e=Math.max(1,Math.floor(g.p.length/40));return g.p.filter((_,i)=>i%e===0).map((p,i,q)=>({...p,k:g.k0+g.km*i/Math.max(1,q.length-1)}))}),L=S[S.length-1].k0+S[S.length-1].km;
   return CITIES.slice(0,BASE).filter(c=>!P0.includes(c)&&c.dest).map(c=>{let m=99,k=0;for(const p of P){if(Math.abs(p.la-c.la)>.12)continue;const d=hav(c,p);if(d<m){m=d;k=p.k}}return {c,m,k}}).filter(x=>x.m<12&&x.k>25&&x.k<L-20).sort((x,y)=>x.k-y.k);
@@ -176,10 +185,10 @@ const num=v=>String(v).replace(".",",");
 
 /** Tous les chiffres du voyage affiché. */
 function count(){
-  const solo=st.tab==="solo",o=who(),d=CITIES[trip],nb=solo?st.nb:1,P={...params(),nb},n=AR?2:1;T.on=solo;
+  const solo=st.tab==="solo",o=who(),d=CITIES[trip],nb=solo?st.nb:1,P={...params(),nb,rt:AR&&st.nt+nights()<=7},n=AR?2:1;T.on=solo;
   const R=tour(o,d,P,n),S=R.S,W=pumps(o,R,S),Wk=W.find(w=>w.id===PLEIN);if(!Wk)PLEIN="moy";
-  const lp=Wk&&st.px===null?Wk.p:literPrice(o),E=energy(R.all.km,lp),tot=E.cost+R.all.toll,A=riders(o,d,R,tot,n,nb),per=(tot-A.sum)/nb;
-  return {solo,o,d,nb,P,n,R,S,W,Wk,lp,E,tot,A,per,opt:{car:{h:R.h,cost:per,real:R.known},...others(o,d,P,n)}};
+  const lp=Wk&&st.px===null?Wk.p:literPrice(o),E=energy(R.all.km,lp),VG=vignettes(R.roads),tot=E.cost+R.all.toll+vigE(R.roads),A=riders(o,d,R,tot,n,nb),per=(tot-A.sum)/nb;
+  return {solo,o,d,nb,P,n,R,S,W,Wk,lp,E,VG,tot,A,per,opt:{car:{h:R.h,cost:per,real:R.known},...others(o,d,P,n)}};
 }
 function mainRoads(v,other){ // deux ou trois grandes routes, dans l'ordre du trajet ; celles que la première route n'a pas passent devant
   const G=new Map();let km=0;for(const g of stepsOf(v)){km+=g.km;if(g.n)G.set(g.n,(G.get(g.n)||0)+g.km)}
@@ -200,7 +209,7 @@ function waysHtml(C){ // itinéraires au choix, partie par partie
   const item=x=>{const tag=[x.r.h===fast?"la plus rapide":"",x.c===cheap?"la moins chère":"",x.v.kind==="small"?"petites routes":""].filter(Boolean).join(", ");
     return `<label><input type="radio" name="rt" value="${x.v.id}"${on===x.v.id?" checked":""}><span><b>Par ${x.n.length?et(x.n):"les routes locales"}</b><small>${fK(x.r.km)}, ${x.t<.01?"sans péage":`${fC(x.t)} de péage`}${tag?`. ${cap(tag)}`:""}</small></span><span class="px">${fT(x.r.h,true)}<small>${fC(x.c)}</small></span></label>`};
   return `<section id="ways"><h3>Choisis ta route</h3>${Lg.length>1?`<div class="seg legs" role="group" aria-label="Partie du parcours">${Lg.map(([p,q],i)=>`<button type="button" data-leg="${i}" aria-selected="${i===LEG}">${esc(p.n)} → ${esc(q.n)}</button>`).join("")}</div>`:""}
-    ${row.length>1?`<div class="st">${row.map(item).join("")}</div><p class="note">${VDET==="load"?"Recherche d'autres routes… ":""}Prix d'un aller pour toute la voiture, ${isEV()?"recharge":"carburant"} et péages compris. La première ligne vient de l'IGN, les autres d'OpenStreetMap, avec des durées alignées sur celles de l'IGN.</p>`
+    ${row.length>1?`<div class="st">${row.map(item).join("")}</div><p class="note">${VDET==="load"?"Recherche d'autres routes… ":""}Prix d'un aller pour toute la voiture, ${isEV()?"recharge":"carburant"} et péages compris. ${abroad(a,b)?"Routes calculées sur OpenStreetMap, durées estimées sans trafic.":"La première ligne vient de l'IGN, les autres d'OpenStreetMap, avec des durées alignées sur celles de l'IGN."}</p>`
     :`<p class="note">${VDET==="load"?"Recherche d'autres routes…":V.miss?`Les autres routes n'ont pas pu être chargées. <button type="button" class="lk" data-retry>Réessayer</button>`:"Pas d'autre route intéressante pour ce trajet."}</p>`}</section>`;
 }
 function billHtml(C){
@@ -210,6 +219,7 @@ function billHtml(C){
   const paid=!R.known?"estimation":(t<.01?"aucune portion payante":`${fK(R.all.paid)} payants, ${C.P.pe!=null?"à ton tarif au kilomètre":est<.5?"tarif officiel, gare par gare":est>t-.5?"tarif estimé au kilomètre":`tarif officiel sauf ${fC(est)} estimés`}${R.works.length?`, avec ${R.works.join(" et ")}`:""}`)+(R.soon&&DET==="soon"?", vérification en cours":"");
   return `<section><h3>Coût du trajet</h3><table class="bill">${nrj}
     <tr><td>Péages <small>${paid}</small></td><td>${t<.01?fC(0):(est<.5&&R.known&&!R.soon?"":"≈ ")+fC(t)}</td></tr>
+    ${C.VG.map(v=>`<tr><td>${v.n} <small>${v.s}</small></td><td>${fC(v.e)}</td></tr>`).join("")}
     <tr class="tot"><td>Total${AR?" aller-retour":" aller"}</td><td>${fC(tot)}</td></tr>
     ${A.L.length?`<tr><td>Payé par ${A.L.length>1?`tes ${A.L.length} passagers`:esc(A.L[0].n||"ton passager")} <small>covoiturage</small></td><td>− ${fC(A.sum)}</td></tr>`:""}
     ${nb>1||A.L.length?`<tr${A.L.length?' class="tot"':""}><td>${nb>1?`Par personne <small>${A.L.length?`le reste, partagé à ${nb}`:`à ${nb} dans la voiture`}</small>`:"Il te reste à payer"}</td><td>${fC(per)}</td></tr>`:""}</table>${t>.01&&R.known?feesHtml(R,C.P):""}</section>`;
@@ -217,7 +227,7 @@ function billHtml(C){
 const gate=s=>cap(s.toLowerCase().replace(/(^|[\s/-])(\p{L}+)/gu,(m,a,w)=>a+(/^(de|du|des|la|le|les|sur|en|et|aux|au|d|l)$/.test(w)?w:cap(w))).replace(/ (F|A)$/i,""));
 function feesHtml(R,P){ // détail des péages : de quelle gare à quelle gare, et ce qui reste estimé
   const L=R.fees.filter(x=>x.e>=.05),two=L.some(x=>x.n2>1);
-  return `<details class="fees"><summary>Détail des péages</summary><ul>${L.map(x=>`<li><span>${x.ok&&!x.fix?x.n.split(" > ").map(g=>esc(gate(g))).join(" → "):x.fix?esc(cap(x.n)):`${esc(x.n&&!/^ASF|APRR|AREA/.test(x.n)?cap(x.n.toLowerCase()):x.n||"Autres portions")}, ${fK(x.km)}`}<small>${x.ok?"tarif officiel":P.pe!=null?"à ton tarif":"estimé au kilomètre"}</small></span><b>${x.ok?"":"≈ "}${fC(x.e)}</b></li>`).join("")}</ul><p class="note">${two?"Prix d'un aller. ":""}Voiture (classe 1), sans réduction. Les gares sont retrouvées d'après le tracé. Sanef, SAPN et quelques petites sociétés ne publient pas leurs prix dans un format réutilisable : leurs portions sont estimées.</p></details>`;
+  return `<details class="fees"><summary>Détail des péages</summary><ul>${L.map(x=>`<li><span>${x.ok&&!x.fix?x.n.split(" > ").map(g=>esc(gate(g))).join(" → "):x.fix?esc(cap(x.n)):`${esc(x.n&&!/^Autoroutes|^ASF|APRR|AREA|SFTRF|ATMB|SAPN|ADELAC/.test(x.n)?cap(x.n.toLowerCase()):x.n||"Autres portions")}, ${fK(x.km)}`}<small>${x.two?"tarif officiel, la moitié de l'aller-retour valable 7 jours":x.ok?"tarif officiel":P.pe!=null?"à ton tarif":"estimé au kilomètre"}</small></span><b>${x.ok?"":"≈ "}${fC(x.e)}</b></li>`).join("")}</ul><p class="note">${two?"Prix d'un aller. ":""}Voiture (classe 1), sans réduction. Les gares sont retrouvées d'après le tracé. Sanef, SAPN et quelques petites sociétés ne publient pas leurs prix dans un format réutilisable : leurs portions sont estimées.${R.roads.some(r=>r.x[6])?" À l'étranger, c'est un prix moyen au kilomètre.":""}</p></details>`;
 }
 function ridersHtml(C){ // passagers pris en covoiturage
   const {A,nb}=C,P=points(C.o,C.d),all=nb+A.L.length,z=P.length-1;
@@ -230,7 +240,7 @@ function ridersHtml(C){ // passagers pris en covoiturage
 function plugsHtml(){ // où recharger une voiture électrique
   const set=`<a href="#couts" data-in>Ta voiture et tes coûts</a>`;
   return `<section id="ev"><h3>Où recharger</h3>${!PLAN?`<p class="note">Chargement des bornes…</p>`:`${PLAN.out.length?`<ol class="chg">${PLAN.out.map(c=>`<li><span><b>${esc(c.s[2])}</b><small>${esc(c.s[3])}</small><small>au km ${Math.round(c.k)}, à ${fK(Math.max(.1,c.d))} de la route, ${c.s[4]} kW${c.s[5]>1?`, ${c.s[5]} points de charge`:""}</small></span><span class="px">${c.min} min<small>${Math.round(c.a)} à ${Math.round(c.b)} %</small></span></li>`).join("")}</ol>`:""}
-    ${PLAN.fail?`<p class="win">Je ne trouve pas de borne rapide au bon endroit pour la suite du trajet : essaie une autre route ou vérifie ta batterie.</p>`:`<p class="facts">${PLAN.out.length?"":"Pas besoin de recharger en route. "}Il te restera environ <b>${Math.round(PLAN.end)} %</b> de batterie à l'arrivée.</p>`}`}
+    ${PLAN.fail?`<p class="win">${VIEW&&count().R.roads.some(r=>r.x[6])?"Je ne connais que les bornes françaises : pour la partie à l'étranger, prévois tes recharges avec une application comme Chargemap.":"Je ne trouve pas de borne rapide au bon endroit pour la suite du trajet : essaie une autre route ou vérifie ta batterie."}</p>`:`<p class="facts">${PLAN.out.length?"":"Pas besoin de recharger en route. "}Il te restera environ <b>${Math.round(PLAN.end)} %</b> de batterie à l'arrivée.</p>`}`}
     <p class="note">Départ à 100 %, arrivée à 15 % au moins. Calculé pour ${num(st.ec)} kWh/100 km et une batterie de ${num(st.bat)} kWh. Par temps froid ou à 130 km/h, l'autonomie baisse nettement : augmente la consommation dans ${set}. Vérifie que la borne est disponible avant de partir.</p></section>`;
 }
 function busyHtml(dd,t0,nt){ // jours chargés
@@ -240,7 +250,37 @@ function busyHtml(dd,t0,nt){ // jours chargés
   if(a){const [h1,h2]=rush(a.wd,a.go>1),hit=t0/60>=h1&&t0/60<h2;
     top=`<ul class="bz"><li>${bar(a.go)}<span><b>Aller ${day(dd)} : ${LV[a.go]}</b><small>${why(a)}.${a.go?hit?` Ton départ à ${clock(t0)} tombe en pleine affluence : mieux vaut éviter ${h1} h à ${h2} h.`:` Heures à éviter : ${h1} h à ${h2} h.`:""}</small></span></li>${b?`<li>${bar(b.bk)}<span><b>Retour ${day(back)} : ${LV[b.bk]}</b><small>${why(b)}.</small></span></li>`:""}</ul>`}
   return `<section id="cal"><h3>Jours chargés</h3>${top}<div class="days noprint" role="group" aria-label="Choisir le jour du départ">${[...Array(14)].map((_,i)=>{const x=addDays(first,i),q=busy(x);return `<button type="button" data-day="${x}" aria-pressed="${x===dd}" aria-label="${day(x)}, départs : ${LV[q.go]}" title="${esc(cap(q.why.join(", ")))}"><span>${day(x,{weekday:"short"})}</span><b>${+x.slice(8)}</b>${bar(q.go)}</button>`}).join("")}</div>
-    <p class="note">Estimation d'après les vacances scolaires, les jours fériés et le jour de la semaine, pas une mesure du trafic. Prévisions officielles : <a target="_blank" rel="noopener" href="https://www.bison-fute.gouv.fr/">Bison Futé</a>.</p></section>`;
+    <p class="note">Estimation d'après les vacances scolaires, les jours fériés et le jour de la semaine, pas une mesure du trafic${VIEW&&abroad(VIEW.o,VIEW.d)?", et seulement en France":""}. Prévisions officielles : <a target="_blank" rel="noopener" href="https://www.bison-fute.gouv.fr/">Bison Futé</a>.</p></section>`;
+}
+// passage de la frontière : ce qui change dans chaque pays traversé
+let BORD=[],BKEY=null;const HOL=new Map();
+function borders(S){ // endroits où la route change de pays : [{k, cc}]
+  if(BKEY===ONKEY)return BORD;BKEY=ONKEY;let last=null,k0=-9,out=[];
+  for(const g of S)g.p.forEach((p,i)=>{const k=g.k0+g.km*i/Math.max(1,g.p.length-1);if(k-k0<.8&&i<g.p.length-1)return;k0=k;const cc=ccOf(p,last);if(cc!==last){out.push({k,cc});last=cc}});
+  const L=[];out.forEach((x,i)=>{const end=out[i+1]?.k??1e9;if(i&&i<out.length-1&&end-x.k<(out[i-1].cc===out[i+1].cc?8:3)||L[L.length-1]?.cc===x.cc)return;L.push(x)}); // simples frôlements retirés
+  return BORD=L.slice(1);
+}
+const abroadIn=(C,S)=>{const P=points(C.o,C.d),L=[...P.map(c=>c.cc),...borders(S).map(b=>b.cc)];for(const r of C.R.roads)for(const [cc,[m]] of Object.entries(crossed(r)))if(m>8000)L.push(cc);return [...new Set(L)].filter(cc=>cc!=="FR")};
+function frontHtml(C,dd,nt,car){
+  const L=abroadIn(C,C.S);if(!L.length)return "";
+  const P=points(C.o,C.d),f=fi(),nf=f<3?Math.min(f,1):f===3?1:f===5?2:-1,fr=frPrice()||NATIONAL.p.FR?.[nf],link=(u,t)=>`<a target="_blank" rel="noopener" href="${esc(u)}">${t}</a>`,one=[];
+  for(const cc of L){const p=PAYS[cc],in2=P.filter(c=>c.cc===cc),T2=[];
+    if(car){
+      if(p.vig&&C.R.roads.some(r=>(crossed(r)[cc]?.[1]||0)>2000))T2.push(`<b>${p.vig.n} obligatoire sur autoroute</b> : environ ${fE(p.vig.e)} (${p.vig.d}). ${link(p.vig.u,"Site officiel")}. <label class="ck noprint"><input type="checkbox" data-vig="${cc}"${st.vig.includes(cc)?" checked":""}>Je l'ai déjà</label>`);
+      if(p.t)T2.push(p.t);
+      T2.push(`Vitesse maximale sur autoroute : ${p.v}.`.replace("autoroute : pas d'autoroute","route : suis les panneaux, il n'y a pas d'autoroute"));
+      for(const z of ZONES)if(in2.some(c=>hav(c,{la:z[1],lo:z[2]})<9))T2.push(`<b>Entrer en voiture ${aN(z[0])}</b> : ${z[3]}. ${link(z[4],"Faire la démarche ou vérifier")}.`);
+      const q=NATIONAL.p[cc];if(q&&fr&&nf>=0&&q[nf]&&!isEV()&&C.o.cc==="FR"){const x=fr-q[nf],n=["gazole","sans-plomb 95","GPL"][nf];if(Math.abs(x)>=.06)T2.push(`<b>Fais le plein ${x>0?"après":"avant"} la frontière</b> : le litre de ${n} coûte en moyenne ${fP(q[nf])} ${p.en}, contre ${fP(fr)} ${f===1?"pour le SP95-E10 ":""}en France, soit ${fE(Math.abs(x)*50)} d'écart sur 50 litres.`)}
+    }
+    const days=dd&&in2.length?[...new Set([dd,...[...Array(Math.min(14,nt)+1)].map((_,i)=>addDays(dd,i))])]:[],hol=[];
+    for(const y of new Set(days.map(d=>d.slice(0,4)))){const k=cc+y;if(!HOL.has(k)){HOL.set(k,[]);holidaysIn(cc,y).then(v=>{HOL.set(k,v);if(v.some(d=>days.includes(d))&&trip!==null)renderTrip()}).catch(()=>HOL.delete(k))}hol.push(...HOL.get(k).filter(d=>days.includes(d)))}
+    if(hol.length)T2.push(`<b>Jour férié</b> : ${esc(et(hol.map(d=>day(d))))}, beaucoup de magasins seront fermés.`);
+    one.push(`<li><h4>${cap(p.en)}</h4><ul>${T2.map(x=>`<li>${x}</li>`).join("")}</ul></li>`);
+  }
+  const sea=car&&C.R.roads.some(ferry)||L.includes("GB");
+  return `<section id="bord"><h3>Passer la frontière</h3><ul class="bd">${one.filter(x=>!x.includes("<ul></ul>")).join("")}</ul>${sea?`<p class="win">La traversée (ferry ou tunnel sous la Manche) n'est pas comptée dans le prix.</p>`:""}
+    <p class="facts">À emporter : ${L.includes("GB")?"un passeport":"une carte d'identité ou un passeport"} en cours de validité${car?", le permis, la carte grise":""}${L.every(c=>["AD","MC"].includes(c))?"":" et la carte européenne d'assurance maladie, gratuite, à demander sur ameli.fr au moins deux semaines avant"}.</p>
+    ${car&&L.some(c=>NATIONAL.p[c])?`<p class="note">Prix moyens des carburants relevés le ${day(NATIONAL.date,{day:"numeric",month:"long"})} par la Commission européenne. Les règles changent : vérifie-les avant de partir.</p>`:""}</section>`;
 }
 function budgetHtml(C,nt){ // le transport choisi, plus des montants que l'utilisateur ajuste
   const {A,nb,opt}=C,cov=TM==="cov",pk=TM==="car"?parked(C):[],pe=pk.reduce((s,x)=>s+x.e,0)/nb,tp=TM==="car"?C.per:cov?opt.cov.cost:(opt.train.lo+opt.train.hi)/2,bed=nt*st.hp/(nb>1?2:1),food=(nt+1)*st.rp;
@@ -257,7 +297,7 @@ function parkHtml(C){
   NEAR=null;if(!LOTS)return "";
   const P=points(C.o,C.d).slice(1),c=P.find(x=>x.i===PKAT)||P[P.length-1],min=stayAt(c),N=lotsNear(c,min),opts=[60,120,180,240,600,1440,2880,4320,7*1440];if(!opts.includes(min))opts.push(min);NEAR={c,...N};
   const seg=P.length>1?`<div class="seg legs" role="group" aria-label="Lieu où se garer">${P.map(x=>`<button type="button" data-pkat="${x.i}" aria-selected="${x===c}">${esc(x.n)}</button>`).join("")}</div>`:"";
-  if(!N.L.length)return `<section id="park"><h3>Où te garer</h3>${seg}<p class="note">Aucun parking public connu dans les données ouvertes autour ${deN(esc(c.n))}.</p></section>`;
+  if(!N.L.length)return `<section id="park"><h3>Où te garer</h3>${seg}<p class="note">${c.cc==="FR"?`Aucun parking public connu dans les données ouvertes autour ${deN(esc(c.n))}.`:`Je ne connais que les parkings français. Ajoute ton parking dans « Sur place, par jour » pour le compter dans le budget.`}</p></section>`;
   const free=x=>x.free===undefined?(x.p[3]?`${x.p[3]} places en tout`:""):x.free>0?`<b class="ok">${x.free} place${x.free>1?"s":""} libre${x.free>1?"s":""}</b> en ce moment`:`<b class="ko">complet</b> en ce moment`;
   const txt=x=>{const tag=[x.p[7]?"parking relais":"",x.j===N.best&&N.L.length>1?"le moins cher en ville":"",x.j===N.close&&N.L.length>1?"le plus proche":""].filter(Boolean).join(", ");return `<span><b>${esc(x.p[0])}</b><small>à ${x.km<1?Math.max(10,Math.round(x.km*100)*10)+" m":fK(x.km)} ${c.own?"de l'arrivée":"du centre"}${tag?`, ${tag}`:""}</small>${free(x)?`<small>${free(x)}</small>`:""}</span>`};
   const on=PARKS[c.i],dur=`<div class="f dur"><label for="pkm">Tu restes garé</label><select id="pkm">${opts.sort((a,b)=>a-b).map(m=>`<option value="${m}"${m===min?" selected":""}>${stayTxt(m)}</option>`).join("")}</select></div>`;
@@ -308,6 +348,7 @@ function roadbook(C,H,t0,end){ // feuille de route : routes, étapes, recharges,
     else if(q.type==="ev")L.push({k:q.k+.001,t:q.t,z:2,at:q.at,c:"stop "+cls(q.k),h:`<b>Recharge de ${q.m} min</b><small>${esc(q.c.s[2])}, ${esc(q.c.s[3])} : ${Math.round(q.c.a)} à ${Math.round(q.c.b)} %</small>`});
     else L.push({k:q.k+.001,t:q.t,z:2,at:q.at,c:"stop "+cls(q.k),h:`<b>Pause de 15 min conseillée</b><small>${q.s?`${addr(q.s)}${q.s[6].some(Boolean)?" : "+SV.filter((_,i)=>q.s[6][i]).join(", "):""}`:"à la prochaine aire de repos"}</small>`});
   }
+  for(const b of borders(S))L.push({k:b.k,t:timeAt(S,b.k),z:2,c:"stop "+cls(b.k),h:`<b>Frontière : tu entres ${PAYS[b.cc].en}</b><small>${PAYS[b.cc].v.startsWith("pas")?"Les limites de vitesse changent":`Autoroute : ${PAYS[b.cc].v}`}</small>`});
   if(Wk&&Wk.k>0&&TM==="car")L.push({k:Wk.k,t:timeAt(S,Wk.k),z:2,c:"stop "+cls(Wk.k),h:`<b>Plein à ${fP(Wk.p)}</b><small>${addr(Wk.s)}</small>`});
   L.sort((x,y)=>x.k-y.k||x.z-y.z);L.push({k:R.km,t:R.h,at:end,c:"end",h:`<b>Arrivée ${aN(esc(C.d.n))}</b>`});
   return `<ol class="road">${L.map(x=>`<li class="${x.c}"><time>${clock(x.at??t0+x.t*60+waited(H,x.k+(x.z===1?.02:0)))}</time><div>${x.h}</div></li>`).join("")}</ol>`;
@@ -326,7 +367,7 @@ function renderTrip(){
   const cov=TM==="cov",P=points(o,d),f1=st.hd.split(":"),t0=+f1[0]*60+ +f1[1],dd=depDay(),nt=st.nt+nights();
   const H=timeline(S,R,t0,ON.filter(q=>q.s[4]&&q.side>=0&&q.k>10),PLAN),end=t0+R.h*60+waited(H,1e9),wait=H.reduce((s,h)=>s+h.min,0);
   const when=m=>{const k=Math.floor(m/1440);return clock(m)+(!k?"":dd?`, ${day(addDays(dd,k),{weekday:"long",day:"numeric"})}`:k===1?", le lendemain":`, ${k} jours plus tard`)};
-  const tabs=`<div class="tm" role="tablist" aria-label="Moyen de transport">${["car","train","cov"].map(m=>{const x=opt[m];return `<button type="button" role="tab" data-m="${m}" aria-selected="${TM===m}"${x?"":" disabled"}><span>${MODE[m]}</span><b>${x?fT(x.h+(m==="car"&&PLAN?PLAN.out.reduce((s,c)=>s+c.min,0)/60:0),x.real):"–"}</b><span>${x?(m==="train"?`${Math.round(x.lo)} à ${fE(x.hi)}`:fE(x.cost)+(nb>1?" par pers.":"")):m==="cov"?"trajet trop court":"pas de train"}</span></button>`}).join("")}</div>`;
+  const tabs=`<div class="tm" role="tablist" aria-label="Moyen de transport">${["car","train","cov"].map(m=>{const x=opt[m];return `<button type="button" role="tab" data-m="${m}" aria-selected="${TM===m}"${x?"":" disabled"}><span>${MODE[m]}</span><b>${x?fT(x.h+(m==="car"&&PLAN?PLAN.out.reduce((s,c)=>s+c.min,0)/60:0),x.real):"–"}</b><span>${x?(m==="train"?`${Math.round(x.lo)} à ${fE(x.hi)}`:fE(x.cost)+(nb>1?" par pers.":"")):m==="cov"?"trajet trop court":abroad(o,d)?"horaires inconnus":"pas de train"}</span></button>`}).join("")}</div>`;
   const arSeg=`<div class="seg" role="group" aria-label="Type de trajet"><button type="button" data-ar="1" aria-selected="${AR}">Aller-retour</button><button type="button" data-ar="0" aria-selected="${!AR}">Aller simple</button></div>`;
   const w=wxScore(d,st.mo,st.wx),meteo=`${cap(aN(esc(d.n)))} : ${esc(wTxt(w))}.`,all=nb+A.L.length,tk=o.r==="g"&&d.r==="g"&&opt.train&&hav(o,d)*1.15/opt.train.h>120?"TGV":"TER";
   const gaz=[["Voiture",co2Car(R.all.km)/all],["Train",(opt.train?.rk||0)*n*CO2[tk]],["Covoiturage",R.all.km*CO2.car/3]].filter((g,i)=>[1,opt.train,opt.cov][i]),gm=Math.max(...gaz.map(g=>g[1]));
@@ -337,7 +378,7 @@ function renderTrip(){
   let body="";
   if(TM==="train"){const t=opt.train,v=t.via.length;
     body=`<section><p class="facts"><b>${fT(t.h,t.real)}</b> ${t.real&&!v?"avec le train le plus rapide de la journée, correspondances comprises":"porte à porte estimé"}${P.length>2?", sans compter le temps passé aux étapes":""}${v?`, dont un bout de route : ${esc(t.via.join(", "))}`:""}. ${meteo}</p><div class="opts">${arSeg}</div></section>${path}
-    <section><h3>Coût du trajet</h3><table class="bill"><tr><td>Billet <small>fourchette estimée par personne, selon la date d'achat</small></td><td>${Math.round(t.lo)} à ${Math.round(t.hi)} €</td></tr><tr><td>En voiture, pour comparer <small>${nb>1?`par personne, à ${nb}`:"ce que tu paierais"}</small></td><td>${fC(per)}</td></tr></table></section>${bud}${see}${co}
+    <section><h3>Coût du trajet</h3><table class="bill"><tr><td>Billet <small>fourchette estimée par personne, selon la date d'achat</small></td><td>${Math.round(t.lo)} à ${Math.round(t.hi)} €</td></tr><tr><td>En voiture, pour comparer <small>${nb>1?`par personne, à ${nb}`:"ce que tu paierais"}</small></td><td>${fC(per)}</td></tr></table></section>${frontHtml(C,dd,nt,false)}${bud}${see}${co}
     <section class="nav noprint"><a target="_blank" rel="noopener" href="https://www.sncf-connect.com/">Voir les vrais billets sur SNCF Connect</a></section>`;
   }else{
     const nS=H.filter(h=>h.min).length;
@@ -345,14 +386,14 @@ function renderTrip(){
     const bill=cov?`<section><h3>Coût du trajet</h3><table class="bill"><tr><td>Ta place <small>estimation à ${num(st.cr)} €/km</small></td><td>${fC(opt.cov.cost)}</td></tr><tr><td>Coût de la voiture <small>énergie et péages, pour tout le véhicule</small></td><td>${fC(tot)}</td></tr></table><div class="nav noprint"><a target="_blank" rel="noopener" href="https://www.blablacar.fr/search?${esc(new URLSearchParams({fn:o.n,tn:d.n,...(dd?{db:dd}:{})}))}">Voir les vraies annonces sur BlaBlaCar</a></div></section>`:billHtml(C);
     const aut=W.find(q=>q.id==="aut"),low=W.filter(q=>q.id!=="aut").sort((x,y)=>x.p-y.p)[0],gain=aut&&low?(aut.p-low.p)*E.L:0,M=around(o),med=M&&M.med[fi()];
     const plein=W.length&&!cov?`<section><h3>Où faire le plein</h3><div class="st">
-      ${med?`<label><input type="radio" name="pl" value="moy"${PLEIN==="moy"?" checked":""}><span><b>Prix médian autour ${deN(esc(o.n))}</b><small>stations à moins de ${M.R} km</small></span><span class="px">${fP(med)}</span></label>`:""}
+      ${med?`<label><input type="radio" name="pl" value="moy"${PLEIN==="moy"?" checked":""}><span><b>${M.cc?`Prix moyen ${PAYS[M.cc].en}`:`Prix médian autour ${deN(esc(o.n))}`}</b><small>${M.cc?"moyenne nationale de la semaine":`stations à moins de ${M.R} km`}</small></span><span class="px">${fP(med)}</span></label>`:""}
       ${W.map(q=>`<label><input type="radio" name="pl" value="${q.id}"${PLEIN===q.id?" checked":""}><span><b>${q.lb}</b><small>${addr(q.s)}, ${q.d}</small></span><span class="px">${fP(q.p)}</span></label>`).join("")}</div>
       ${gain>=1?`<p class="win">Faire le plein hors autoroute te fait gagner environ ${fE(gain)} sur ce trajet.</p>`:""}
-      <p class="note">${FUN(st.fu)}, prix publiés par les stations, relevés ${agoTxt()}. Zoome sur la carte pour voir toutes les stations et en choisir une autre. Change de carburant dans <a href="#couts" data-in>Ta voiture et tes coûts</a>.</p></section>`:"";
+      <p class="note">${FUN(st.fu)}, prix publiés par les stations, relevés ${agoTxt()}${o.cc!==d.cc||o.cc!=="FR"?", en France seulement":""}. Zoome sur la carte pour voir toutes les stations et en choisir une autre. Change de carburant dans <a href="#couts" data-in>Ta voiture et tes coûts</a>.</p></section>`:"";
     const load=`<p class="load">${DET==="err"?`L'itinéraire détaillé n'a pas pu être chargé. <button type="button" class="lk" data-retry>Réessayer</button>`:"Calcul de l'itinéraire…"}</p>`;
     const N=S.length?near(S,P).slice(0,3):[];
     const halt=N.length?`<section class="noprint"><h3>À voir en chemin</h3><div class="halt">${N.map(x=>`<div><button type="button" data-go="${x.c.i}">${photo(x.c)}<b>${esc(x.c.n)}</b><small>à ${fT(timeAt(S,x.k),true)} de route</small></button>${solo?`<button type="button" class="lk" data-add="${x.c.i}" aria-label="Ajouter ${esc(x.c.n)} en étape">Ajouter en étape</button>`:""}</div>`).join("")}</div></section>`:"";
-    body=inf+(S.length?`<section id="best"></section>`:"")+path+(S.length?waysHtml(C):"")+bill+(cov||!solo?"":ridersHtml(C))+plein+(isEV()&&!cov&&S.length?plugsHtml():"")+(cov?"":parkHtml(C))+busyHtml(dd,t0,nt)+(S.length?`<section id="sky"></section>`:"")+`<section><h3>Feuille de route</h3>${S.length?roadbook(C,H,t0,end):load}</section>`+halt+bud+see+co+nav;
+    body=inf+(S.length?`<section id="best"></section>`:"")+path+(S.length?waysHtml(C):"")+bill+frontHtml(C,dd,nt,true)+(cov||!solo?"":ridersHtml(C))+plein+(isEV()&&!cov&&S.length?plugsHtml():"")+(cov?"":parkHtml(C))+busyHtml(dd,t0,nt)+(S.length?`<section id="sky"></section>`:"")+`<section><h3>Feuille de route</h3>${S.length?roadbook(C,H,t0,end):load}</section>`+halt+bud+see+co+nav;
   }
   const isFav=favAt(o,d)>=0;
   const acts=`<div class="acts noprint"><button type="button" data-do="fav" aria-pressed="${isFav}">${isFav?"Enregistré":"Enregistrer pour plus tard"}</button><button type="button" data-do="share">Partager</button><button type="button" data-do="print">Imprimer</button><span id="said" role="status"></span></div>`;
@@ -401,7 +442,7 @@ async function fetchRoute(){ // charge le tracé de chaque partie, et en même t
 const place=c=>c.own?`${c.lb}@${c.la},${c.lo}`:c.n;
 const tripUrl=()=>{const q=new URLSearchParams({de:place(who()),vers:place(CITIES[trip])});if(st.tab==="solo")for(const s of T.stops)q.append("par",place(CITIES[s.c])+(s.m===30?"":`~${s.m}`));return "#"+q};
 const favAt=(o,d)=>st.fav.findIndex(f=>f.a.lb===label(o)&&f.b.lb===label(d));
-const pack=c=>({n:c.n,lb:label(c),la:c.la,lo:c.lo});
+const pack=c=>({n:c.n,lb:label(c),la:c.la,lo:c.lo,cc:c.cc});
 const favOf=()=>({a:pack(who()),b:pack(CITIES[trip]),s:T.stops.map(s=>({...pack(CITIES[s.c]),m:s.m})),p:T.pas.map(p=>({...p,a:p.a===null?null:label(CITIES[p.a]),b:p.b===null?null:label(CITIES[p.b])})),r:T.back,dt:depDay(),hd:st.hd,ar:AR,nb:st.nb});
 function load(f){ // remet les étapes et les passagers d'un trajet enregistré
   const s=(f.s||[]).map(x=>({c:addPlace(x),m:x.m})),at=l=>l===null?null:s.find(x=>label(CITIES[x.c])===l)?.c??null;
@@ -432,7 +473,7 @@ function readUrl(){ // lien partagé, ou boutons précédent et suivant du navig
   const q=new URLSearchParams(location.hash.slice(1)),find=s=>{
     if(!s)return null;const m=s.match(/^(.+)@(-?[\d.]+),(-?[\d.]+)$/);if(!m)return CITIES.find(c=>c.n===s)?.i??null;
     const la=+m[2],lo=+m[3],lb=m[1].slice(0,120);
-    return la>41&&la<51.5&&lo>-5.5&&lo<10?addPlace({n:lb.replace(/^Ma position, /,"").replace(/, \d{5}.*$/,"").slice(0,60),lb,la,lo}):null};
+    return la>35.5&&la<59&&lo>-11&&lo<19?addPlace({n:lb.replace(/^Ma position, /,"").replace(ccOf({la,lo})==="FR"?/, \d{5}.*$/:/, .*$/,"").slice(0,60),lb,la,lo}):null};
   const a=find(q.get("de")),b=find(q.get("vers"));
   if(b===null){closeTrip({nav:true});return false}
   if(a!==null){const k=st.tab==="grp"?st.ppl.findIndex(p=>p.c===a):-1;if(k>=0)WHO=k;else{if(st.fn==="amis")setFn("trajet");st.dep=a}}
@@ -468,7 +509,7 @@ function favs(){
 function drawTrip(){
   if(!VIEW)return;
   if(!TMAP)TMAP=new RoadMap($("#tmap"),layTrip);
-  const {P,S,V}=VIEW,all=S.flatMap(g=>g.p),k=[P.map(c=>c.i),all.length>0,V.length].join("|");
+  const {P,S,V}=VIEW,all=S.flatMap(g=>g.p);TMAP.world(P.some(c=>c.cc!=="FR"));const k=[P.map(c=>c.i),all.length>0,V.length].join("|");
   TMAP.lines(all.length?[...V.map(v=>({p:v.S.flatMap(g=>g.p),c:"v"})),{p:all,c:"u"},...S.map(g=>({p:g.p,c:"r"+(g.pay>g.km/2?" p":"")}))]:[{p:P,c:"alt"}]);
   $("#tleg").hidden=!S.length;
   if(TMAP.k!==k){TMAP.k=k;TMAP.moved=false;TMAP.fit(all.length?[...all,...V.flatMap(v=>v.S.flatMap(g=>g.p))].filter((_,i)=>i%6===0).concat(P):P)}else TMAP.draw(true);
@@ -478,7 +519,7 @@ function layTrip(M){ // étiquettes : départ, étapes, arrivée, autres routes,
   const {o,d,P,S,W,V,E}=VIEW,Wd=M.el.clientWidth,Hd=M.el.clientHeight,used=[[0,Hd-46,210,Hd],[Wd-60,0,Wd,150]];
   const put=(x,y,w,h)=>{const b=[x-w/2,y-h/2,x+w/2,y+h/2];if(b[0]<2||b[2]>Wd-2||b[1]<2||b[3]>Hd-2||used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1]))return false;used.push(b);return true};
   const pos=(x,y)=>`left:${x}px;top:${y}px`;let h="";
-  P.forEach((c,i)=>{const k=i===0?"":i===P.length-1?" to":" mid",[x,y]=M.px(c),wn=c.n.length*8+34,ot=M.px(c===o?d:o),l=(ot[0]>x&&x>wn)||x+wn>Wd;used.push(l?[x-wn,y-14,x+12,y+14]:[x-12,y-14,x+wn,y+14]);h+=`<div class="from${k}${l?" l":""}" style="${pos(x,y)}"><span>${esc(c.n)}</span></div>`});
+  P.forEach((c,i)=>{const k=i===0?"":i===P.length-1?" to":" mid",[x,y]=M.px(c),wn=c.n.length*8+34,ot=M.px(c===o?d:o),l=(ot[0]>x&&x>wn)||x+wn>Wd-(y<170?66:0)&&x>wn;used.push(l?[x-wn,y-14,x+12,y+14]:[x-12,y-14,x+wn,y+14]);h+=`<div class="from${k}${l?" l":""}" style="${pos(x,y)}"><span>${esc(c.n)}</span></div>`});
   if(V.length){const main=S.flatMap(g=>g.p).filter((_,i)=>i%8===0).map(p=>M.px(p)); // durée des autres routes, là où elles s'écartent le plus de la tienne
     for(const v of V){const q=v.S.flatMap(g=>g.p),t=fT(v.h,true),C=[.5,.4,.6,.3,.7,.2,.8].map(f=>M.px(q[Math.floor((q.length-1)*f)])).map(p=>({p,m:main.reduce((m,a)=>Math.min(m,Math.hypot(a[0]-p[0],a[1]-p[1])),1e9)})).filter(x=>x.m>22).sort((a,b)=>b.m-a.m);
       for(const {p:[x,y]} of C)if(put(x,y,t.length*7.6+22,30)){h+=`<button type="button" class="pin way2" data-rt="${v.id}" data-l="${v.leg}" style="${pos(x,y)}" aria-label="Prendre l'autre route, ${t}">${t}</button>`;break}}}
@@ -556,6 +597,7 @@ $("#res").addEventListener("change",e=>{
   if(t.id==="pkm"&&NEAR){PKM[NEAR.c.i]=+t.value;renderTrip();back()}
   if(t.id==="hd"&&t.value){st.hd=t.value;save();sync();renderTrip();back()}
   if(t.id==="dd"){DD=t.value||null;sync();renderTrip();back()}
+  if(D.vig){st.vig=t.checked?[...st.vig,D.vig]:st.vig.filter(x=>x!==D.vig);save();renderTrip();lead();$(`[data-vig="${D.vig}"]`)?.focus({preventScroll:true})}
   if(["nt","hp","rp"].includes(t.id)){const v=+t.value;if(t.value!==""&&v>=0&&v<1000)st[t.id]=t.id==="nt"?Math.min(14,Math.round(v)):v;save();renderTrip();back()}
 });
 $("#favs").addEventListener("click",e=>{
@@ -567,7 +609,7 @@ $("#favs").addEventListener("click",e=>{
 function totem(){
   const o=who(),v=around(o),ev=isEV();
   $("#totem").hidden=ev;$("#totem").innerHTML=FU.map(([k,n],i)=>`<button type="button" data-fu="${k}" aria-pressed="${st.fu===k}"${v&&!v.med[i]?" disabled":""}><span>${n}</span><b>${v&&v.med[i]?fP(v.med[i]):"–"}</b></button>`).join("");
-  $("#totemt").textContent=ev?"Règle ta batterie et tes prix de recharge : les trajets, les arrêts et les coûts se recalculent.":!v?"Relevé des prix en cours…":`Prix médians autour ${deN(o.n)}, publiés par les stations et relevés ${agoTxt()}. Choisis ton carburant : tous les trajets se recalculent.`;
+  $("#totemt").textContent=ev?"Règle ta batterie et tes prix de recharge : les trajets, les arrêts et les coûts se recalculent.":!v?o.cc==="FR"?"Relevé des prix en cours…":`Pas de prix moyen publié ${PAYS[o.cc].en} : saisis ton prix au litre ci-dessous.`:v.cc?`Prix moyens ${PAYS[v.cc].en}, publiés par la Commission européenne le ${day(NATIONAL.date,{day:"numeric",month:"long"})}. Choisis ton carburant : tous les trajets se recalculent.`:`Prix médians autour ${deN(o.n)}, publiés par les stations et relevés ${agoTxt()}. Choisis ton carburant : tous les trajets se recalculent.`;
   $("#px").placeholder=(v&&v.med[fi()]||1.8).toFixed(3).replace(".",",");
   $$(".pg [data-v]").forEach(e=>e.hidden=!e.dataset.v.split(" ").includes(st.veh));
 }
@@ -681,7 +723,7 @@ function busyNote(){
 }
 
 // --- sources ---
-function sources(){const M=DATA.meta;$("#src").textContent=`Sources : itinéraires IGN ; ${FUEL?`carburants relevés ${agoTxt()}`:"carburants en cours de relevé"} ; horaires SNCF (${M.train||"indisponibles"}) ; météo : ${LIST.some(r=>r.w.F)?"prévisions Open-Meteo":"moyennes "+(M.climat||"approximatives")} ; péages : grilles officielles Vinci Autoroutes et APRR-AREA, estimation ailleurs. Prix du train et covoiturage : estimations.`}
+function sources(){const M=DATA.meta;$("#src").textContent=`Sources : itinéraires IGN en France et OpenStreetMap à l'étranger ; ${FUEL?`carburants relevés ${agoTxt()}`:"carburants en cours de relevé"} ; horaires SNCF, Eurostar, Renfe et Trenitalia (${M.train||"indisponibles"}) ; météo : ${LIST.some(r=>r.w.F)?"prévisions Open-Meteo":"moyennes "+(M.climat||"approximatives")} ; péages : grilles officielles Vinci Autoroutes et APRR-AREA, estimation ailleurs. Prix du train et covoiturage : estimations.`}
 
 // --- démarrage ---
 fillCities();

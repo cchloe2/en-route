@@ -68,6 +68,13 @@ def carburants(a, b):
     return f"{len(b['stations'])} stations-service, gazole médian {m:.3f} €".replace(".", ",")
 
 
+def pays(a, b):
+    assez(len(a["p"]), len(b["p"]), "pays", 1)
+    exige(b["date"] >= a["date"], f"relevé plus ancien ({b['date']})")
+    exige(.8 < b["chf"] < 1.4, f"franc suisse à {b['chf']} €")
+    return f"prix moyens du {dt.date.fromisoformat(b['date']):%d/%m/%Y} dans {len(b['p'])} pays"
+
+
 def peages(a, b):
     assez(len(a["g"]), len(b["g"]), "gares", .95)
     prix = [{(t["s"], x["g"][int(i)][0], x["g"][int(j)][0]): v for t in x["t"] for i, y in t["p"].items() for j, v in y.items()} for x in (a, b)]
@@ -92,6 +99,7 @@ ETAPES = {  # nom : script, fichier produit, contrôle, durée maximale en minut
     "bornes": ("build_bornes.py", DATA / "bornes.json", bornes, 10),
     "parkings": ("build_parkings.py", DATA / "parkings.json", parkings, 15),
     "carburants": ("build_fuel.py", DATA / "stations.json", carburants, 10),
+    "pays": ("build_carburants_pays.py", DATA / "carburants_pays.json", pays, 5),
     "péages": ("build_peages.py", HERE / "peages.json", peages, 15),
 }
 

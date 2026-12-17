@@ -26,7 +26,11 @@ Elle s'ouvre sur http://localhost:8124. Un double-clic sur `index.html` ne suffi
 |---|---|---|
 | Prix des carburants | en direct, gardés 20 min | DGCCRF, data.economie.gouv.fr |
 | Météo à 16 jours, heure par heure sur la route | en direct, gardée 1 h | Open-Meteo |
-| Recherche de lieux, position, fond de carte | en direct | IGN, Géoplateforme |
+| Recherche de lieux, position, fond de carte en France | en direct | IGN, Géoplateforme |
+| Recherche de lieux et fond de carte dans les pays voisins | en direct | Photon (komoot) et OpenStreetMap |
+| Itinéraire vers un pays voisin | en direct, gardé 24 h | OpenStreetMap, moteur Valhalla hébergé par FOSSGIS |
+| Jours fériés étrangers | en direct, gardés 30 jours | Nager.Date |
+| Prix moyens des carburants par pays, franc suisse | préparés par script | Commission européenne, Banque centrale européenne |
 | Itinéraire vers un lieu libre | en direct (péages en 10 s à 1 min) | IGN, BD TOPO |
 | Autres routes possibles | en direct, gardées 24 h | OpenStreetMap, moteur Valhalla hébergé par FOSSGIS |
 | Vacances scolaires, jours fériés | en direct, gardés 7 jours | Éducation nationale, calendrier.api.gouv.fr |
@@ -35,19 +39,20 @@ Elle s'ouvre sur http://localhost:8124. Un double-clic sur `index.html` ne suffi
 | Parkings et leurs prix | préparés par script | Villes et métropoles, Saemes, Indigo |
 | Bornes de recharge rapide | préparées par script | Fichier national IRVE, via ODRÉ |
 | Visites sur place | en direct, gardées 7 jours | Wikipédia |
-| Itinéraires entre les 52 villes | préparés par script | IGN, BD TOPO |
-| Horaires de train, normales météo | préparés par script | SNCF, Open-Meteo |
+| Itinéraires entre les 52 villes françaises | préparés par script | IGN, BD TOPO |
+| Itinéraires vers les 32 villes voisines | préparés par script | OpenStreetMap, Valhalla |
+| Horaires de train, normales météo | préparés par script | SNCF, Eurostar, Renfe, Trenitalia France, Open-Meteo |
 
 ## Rafraîchissement automatique
 
-Chaque lundi matin, `.github/workflows/donnees.yml` lance `rafraichir.py` : horaires de train, bornes, parkings, relevé de secours des carburants et péages. Le site est ensuite republié.
+Chaque lundi matin, `.github/workflows/donnees.yml` lance `rafraichir.py` : horaires de train, bornes, parkings, relevé de secours des carburants, prix des carburants dans les pays voisins et péages. Le site est ensuite republié.
 
 - **Une donnée suspecte n'est jamais publiée.** Si un service est en panne ou répond à moitié, l'ancien fichier est gardé et les autres données continuent.
 - Dans ce cas, la tâche finit en rouge. Le détail est dans son résumé, onglet « Actions » du dépôt.
 - Pour la lancer à la main : onglet « Actions », « Données de la semaine », « Run workflow ». Ou, sur ton ordinateur : `python rafraichir.py`.
 - GitHub enregistre les nouvelles données dans le dépôt : fais un `git pull` avant de modifier ta copie.
 
-Restent à la main : les itinéraires entre villes (deux heures de calcul), les normales météo, et les prix notés dans `build_webapp.py` (`PEAGES` et `FORFAITS`, à revoir après chaque 1er février).
+Restent à la main : les itinéraires entre villes (deux heures de calcul en France, une à deux heures vers les pays voisins), les normales météo, et les prix notés dans `build_webapp.py` (`PEAGES` et `FORFAITS`, à revoir après chaque 1er février).
 
 ## Les scripts, un par un
 
@@ -59,8 +64,8 @@ Les scripts ci-dessous préparent les données. Prérequis : Python 3.9 ou plus 
 python build_train_times.py
 ```
 
-- Télécharge les horaires SNCF ouverts (GTFS, environ 5 Mo).
-- Rattache les gares aux 47 villes qui en ont une.
+- Télécharge les horaires SNCF ouverts (GTFS, environ 5 Mo), puis ceux d'Eurostar, de Renfe et de Trenitalia France.
+- Rattache les gares aux villes de `villes.json` et de `villes_voisines.json`.
 - Calcule le trajet le plus rapide entre chaque paire de villes, pour des départs **le prochain samedi entre 6 h et 14 h**.
 - Écrit `train_times.json`.
 - Compte quelques minutes : c'est normal, Paris à lui seul a des centaines de départs.
@@ -83,7 +88,8 @@ python build_climate.py
 - Interroge l'historique Open-Meteo sur 2015-2024 pour chaque ville.
 - Calcule, mois par mois, la température maximale moyenne et le nombre moyen de jours de pluie (au moins 1 mm).
 - Écrit `climat.json`.
-- Compte environ 2 minutes (une pause entre deux appels, par politesse envers l'API gratuite).
+- `--completer` ne calcule que les villes ajoutées depuis.
+- Compte environ 3 minutes (une pause entre deux appels, par politesse envers l'API gratuite).
 
 ## 3. Itinéraires routiers réels
 
@@ -96,6 +102,16 @@ python build_routes.py
 - Écrit `itineraires.json`.
 - **Long la première fois (environ deux heures)** : le service accepte une requête par seconde. Tu peux l'arrêter et le relancer, il reprend où il en était.
 - À refaire seulement si tu ajoutes des villes.
+
+### Vers les pays voisins
+
+```
+node build_voisins.mjs
+```
+
+- L'IGN s'arrête à la frontière : ces trajets sont calculés sur OpenStreetMap, avec les mêmes calculs que la webapp.
+- Écrit `itineraires_voisins.json`. Reprend où il en était. Une à deux heures la première fois.
+- Demande Node 18 ou plus récent. À relancer avec `--refaire` après les nouveaux péages du 1er février.
 
 ## 4. Relevé de secours des carburants
 
@@ -134,7 +150,18 @@ python build_parkings.py
 
 Écrit `webapp/data/parkings.json` : environ 900 parkings, avec leurs prix dans 8 villes. À refaire tous les trois à six mois.
 
-## 8. Préparer les données de la webapp
+## 8. Pays voisins
+
+```
+python build_carburants_pays.py
+python build_pays.py
+```
+
+- Le premier écrit `webapp/data/carburants_pays.json` : prix moyens de 9 pays et cours du franc suisse. La tâche hebdomadaire s'en charge.
+- Le second écrit `webapp/data/pays.json` : contours des pays. À refaire seulement pour ajouter un pays.
+- Les règles propres à chaque pays (vignettes, vitesses, zones à faibles émissions, liens officiels) sont dans `webapp/js/pays.js`, à relire une fois par an.
+
+## 9. Préparer les données de la webapp
 
 ```
 python build_webapp.py
@@ -147,9 +174,13 @@ python build_webapp.py
 | Fichier | Rôle |
 |---|---|
 | `villes.json` | Les 52 villes : nom, coordonnées, type de gare (`g` grande vitesse, `c` classique, `n` sans gare) |
-| `build_train_times.py` | Horaires SNCF → `train_times.json` |
+| `villes_voisines.json` | Les 32 villes proposées dans les pays voisins |
+| `build_train_times.py` | Horaires SNCF, Eurostar, Renfe, Trenitalia → `train_times.json` |
 | `build_climate.py` | Historique météo → `climat.json` |
 | `build_routes.py` | Itinéraires IGN → `itineraires.json` |
+| `build_voisins.mjs` | Itinéraires vers les pays voisins → `itineraires_voisins.json` |
+| `build_carburants_pays.py` | Prix des carburants par pays → `webapp/data/carburants_pays.json` |
+| `build_pays.py` | Contours des pays → `webapp/data/pays.json` |
 | `build_fuel.py` | Relevé de secours des prix → `webapp/data/stations.json` |
 | `build_bornes.py` | Bornes rapides → `webapp/data/bornes.json` |
 | `build_peages.py` | Grilles officielles des péages → `peages.json` |
@@ -164,10 +195,11 @@ python build_webapp.py
 | `webapp/js/tolls.js` | Péages gare par gare pour les trajets en direct |
 | `webapp/js/parking.js` | Parkings proches et prix selon la durée |
 | `webapp/js/depart.js` | Meilleure heure de départ |
-| `webapp/js/map.js` | Carte interactive (fond IGN) |
+| `webapp/js/pays.js` | Pays voisins : frontières, vignettes, règles, prix des carburants |
+| `webapp/js/map.js` | Carte interactive (fond IGN, OpenStreetMap à l'étranger) |
 | `webapp/js/app.js` | Interface et fiche itinéraire |
 | `webapp/sources.html` | Sources, ce qui est réel ou estimé, crédits des photos, vie privée |
-| `webapp/sw.js` | Mode hors ligne. Changer `app-v5` si un ancien fichier reste bloqué |
+| `webapp/sw.js` | Mode hors ligne. Changer `app-v6` si un ancien fichier reste bloqué |
 | `webapp/photos/` et `photos.json` | Une photo par destination (Wikimedia Commons, licences libres) et ses crédits |
 
 ## Limites connues
@@ -175,12 +207,13 @@ python build_webapp.py
 - Les horaires valent pour **un seul jour** : un trajet qui ne circule que le vendredi sera manqué un samedi.
 - Les prix du train restent estimés.
 - Les temps de route sont **sans trafic**, de centre-ville à centre-ville. Le retour est supposé identique à l'aller, sauf « Retour direct » avec des étapes.
-- Dans le classement, un trajet sans itinéraire préparé (lieu libre, plus de 620 km à vol d'oiseau) garde une distance estimée. Il est calculé pour de vrai quand on l'ouvre.
+- Dans le classement, un trajet sans itinéraire préparé (lieu libre, plus de 620 km à vol d'oiseau en France, 700 km vers un pays voisin) garde une distance estimée. Il est calculé pour de vrai quand on l'ouvre.
 - **Les péages ne sont pas officiels partout.** Les grilles de [VINCI Autoroutes](https://www.vinci-autoroutes.com/fr/tarifs-peage-reseaux-vinci-autoroutes) et d'[APRR et AREA](https://www.data.gouv.fr/datasets/tarifs-autoroutes-aprr) donnent 87 % du montant des trajets préparés. Le reste est estimé : kilomètres payants réels × tarif moyen par société (`PEAGES` dans `build_webapp.py`). Cela concerne :
   - Sanef et SAPN (nord, est et Normandie), qui ne publient pas leurs prix dans un format réutilisable ;
   - les petites sociétés (ATMB, A65, A79…) ;
   - quelques jonctions entre deux réseaux.
   Les ouvrages à prix fixe (pont de l'île de Ré, pont de Normandie, viaduc de Millau, tunnel A86…) sont dans `FORFAITS`.
+- **À l'étranger, les péages sont estimés** (Italie, Espagne, Portugal), sauf les tunnels du Mont-Blanc et du Fréjus et les vignettes. Les bornes, les parkings, les prix station par station et les jours chargés ne couvrent que la France. La traversée de la Manche n'est pas comptée.
 - Les prix sont ceux d'une voiture (classe 1), sans abonnement ni réduction.
 - **Les prix des parkings** sont ceux que les villes publient : leur date de mise à jour varie. Hors des 8 villes couvertes, seul l'emplacement est connu.
 - **La meilleure heure de départ est une estimation**, d'après le calendrier, les heures de pointe, la nuit et la météo prévue.
@@ -200,8 +233,10 @@ Les données gardent la licence de leur source :
 |---|---|
 | IGN, carburants, IRVE, APRR et AREA, la plupart des villes | [Licence Ouverte](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) |
 | `webapp/data/parkings.json`, qui contient des données d'Indigo, Rennes, Angers et Montpellier | [ODbL](https://opendatacommons.org/licenses/odbl/) : toute base dérivée doit garder cette licence |
-| Autres routes possibles | © les contributeurs d'OpenStreetMap, ODbL |
-| Horaires de train | SNCF, voir la licence du jeu de données sur [transport.data.gouv.fr](https://transport.data.gouv.fr/) |
+| `itineraires_voisins.json` et les trajets vers les pays voisins dans `webapp/data/routes.json`, autres routes possibles, fond de carte et recherche de lieux à l'étranger | © les contributeurs d'OpenStreetMap, ODbL |
+| Horaires de train | SNCF, Eurostar, Renfe, Trenitalia France, voir la licence de chaque jeu de données sur [transport.data.gouv.fr](https://transport.data.gouv.fr/) |
+| Contours des pays | Natural Earth, domaine public |
+| Prix des carburants par pays | © Union européenne, réutilisation autorisée avec mention de la source |
 | Météo | [Open-Meteo](https://open-meteo.com/), CC BY 4.0 |
 | Photos | Wikimedia Commons, auteur et licence de chaque photo dans `photos.json` et sur la page `sources.html` |
 | Grilles VINCI Autoroutes | Tarifs publics publiés sur leur site, sans licence de réutilisation précisée |

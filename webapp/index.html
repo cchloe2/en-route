@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>En route, compagnon de trajets et planificateur de voyages</title>
-<meta name="description" content="Prépare tes trajets en France : itinéraires au choix, étapes, prix réels des carburants, péages gare par gare, parkings, meilleure heure de départ, bornes de recharge, covoiturage et météo sur la route.">
+<meta name="description" content="Prépare tes trajets en France et dans les pays voisins : itinéraires au choix, étapes, prix réels des carburants, péages gare par gare, parkings, meilleure heure de départ, bornes de recharge, covoiturage et météo sur la route.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icone.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/icone-192.png">
 <meta name="theme-color" content="#0b4f60"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="En route">
 <link rel="stylesheet" href="css/app.css">
-<link rel="modulepreload" href="js/core.js"><link rel="modulepreload" href="js/live.js"><link rel="modulepreload" href="js/map.js"><link rel="modulepreload" href="js/trip.js">
+<link rel="modulepreload" href="js/core.js"><link rel="modulepreload" href="js/live.js"><link rel="modulepreload" href="js/map.js"><link rel="modulepreload" href="js/trip.js"><link rel="modulepreload" href="js/pays.js">
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -46,6 +46,9 @@
     <div class="cta"><button type="button" class="go" id="go">Voir les destinations</button><button type="button" class="keep" id="keep" data-fn="trajet" hidden>Enregistrer pour plus tard</button><span id="kept" role="status"></span></div>
   </div>
   <div class="row2">
+    <fieldset data-fn="idee amis"><legend>Où ?</legend><div class="chips" id="ou">
+      <label><input type="checkbox" value="fr" checked>France</label>
+      <label><input type="checkbox" value="etr" checked>Pays voisins</label></div></fieldset>
     <fieldset data-fn="idee amis"><legend>Transport</legend><div class="chips" id="modes">
       <label><input type="checkbox" value="train" checked>Train</label>
       <label><input type="checkbox" value="car" checked>Voiture</label>
@@ -96,7 +99,7 @@
 
 </main>
 <footer><div class="wrap"><a href="sources.html">Sources, crédits et vie privée</a></div></footer>
-<dialog id="finder" aria-labelledby="ft"><h2 id="ft">Quel lieu ?</h2><input type="text" id="fq" autocomplete="off" aria-label="Commune, adresse ou lieu" placeholder="Clisson, Puy du Fou…"><ul id="fl"></ul><p id="fm" role="status"></p><div class="dlg"><button type="button" class="lk" id="fg">Utiliser ma position</button><button type="button" class="lk" id="fx">Fermer</button></div></dialog>
+<dialog id="finder" aria-labelledby="ft"><h2 id="ft">Quel lieu ?</h2><input type="text" id="fq" autocomplete="off" aria-label="Commune, adresse ou lieu" placeholder="Clisson, Bruges, Puy du Fou…"><ul id="fl"></ul><p id="fm" role="status"></p><div class="dlg"><button type="button" class="lk" id="fg">Utiliser ma position</button><button type="button" class="lk" id="fx">Fermer</button></div></dialog>
 
 </body>
 </html>

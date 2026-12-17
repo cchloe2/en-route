@@ -54,15 +54,36 @@ export async function fullRoute(a, b, ref, signal) {
   return null;
 }
 
-/** Communes, adresses et lieux dont le nom ressemble au texte saisi. */
+// --- recherche de lieux : l'IGN pour la France, Photon (OpenStreetMap) pour les pays voisins ---
+const NEAR = { BE: 1, LU: 1, NL: 1, DE: 1, CH: 1, LI: 1, IT: 1, SM: "IT", VA: "IT", ES: 1, AD: 1, MC: 1, PT: 1, AT: 1, GB: 1 }, flat = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const PHOTON = "https://photon.komoot.io", nation = c => NEAR[c] === 1 ? c : NEAR[c];
+async function placesAbroad(text, signal) {
+  const q = new URLSearchParams({ q: text, lang: "fr", limit: 20, lat: 48.5, lon: 4.5, zoom: 5, location_bias_scale: .2, bbox: "-10,36,18,59" });
+  return ((await json(`${PHOTON}/api/?${q}`, { signal })).features || []).map(({ properties: p, geometry: g }) => {
+    const cc = nation(p.countrycode), town = p.osm_key === "place" && /^(city|town|village|hamlet|municipality)$/.test(p.osm_value) || p.osm_key === "boundary" && p.type === "city";
+    const name = p.name || [p.street, p.housenumber].filter(Boolean).join(" ");
+    if (!cc || !name || p.osm_key === "boundary" && !town) return null;
+    return { n: town ? name : p.name ? name : p.city || name, lb: [...new Set([name, town ? "" : p.city, p.state, p.country])].filter(Boolean).join(", "), la: +g.coordinates[1].toFixed(5), lo: +g.coordinates[0].toFixed(5), town, cc, big: p.osm_value === "city" ? 1 : 0 };
+  }).filter(Boolean);
+}
+/** Communes, adresses et lieux dont le nom ressemble au texte saisi, en France et chez ses voisins. */
 export async function places(text, signal) {
+  const [fr, ext] = await Promise.allSettled([placesFr(text, signal), placesAbroad(text, signal)]);
+  if (fr.status === "rejected" && ext.status === "rejected") throw fr.reason;
+  const want = flat(text), words = want.split(" ").filter(w => w.length > 2 || /\d/.test(w)), all = p => { const l = ` ${flat(p.lb)} `; return words.every(w => l.includes(" " + w)) ? 4 : 0 }; // tous les mots saisis se retrouvent dans le nom complet
+  const A = (fr.value || []).map(p => ({ ...p, w: all(p) ? 4 + (p.town && flat(p.n) === want ? 4.6 : 0) : 0 })), seen = new Set(), clear = A.some(p => p.w);
+  const B = (ext.value || []).map(p => ({ ...p, w: all(p) + (flat(p.n) === want ? p.town || !clear ? 2 : 0 : 0) + (p.town ? 1.5 : 0) + p.big * 1.5 }))
+    .filter(p => { const k = p.n + p.la.toFixed(1) + p.lo.toFixed(1); return !seen.has(k) && seen.add(k) });
+  return [...A, ...B].sort((a, b) => b.w - a.w).slice(0, 8); // à égalité, la France d'abord
+}
+async function placesFr(text, signal) {
   const q = new URLSearchParams({ text, type: "PositionOfInterest,StreetAddress", terr: "METROPOLE", maximumResponses: 15 });
   const r = (await json(`${GEO}/geocodage/completion/?${q}`, { signal })).results || [];
-  const flat = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), want = flat(text);
+  const want = flat(text);
   const seen = new Set();
   return r.map(p => {
     const town = p.poiType?.includes("commune"), name = (p.names || [])[0] || p.street || p.city;
-    return { n: town ? name : p.kind === "street" || p.kind === "housenumber" ? p.city : name[0].toUpperCase() + name.slice(1), lb: p.fulltext, la: +p.y.toFixed(5), lo: +p.x.toFixed(5), town };
+    return { n: town ? name : p.kind === "street" || p.kind === "housenumber" ? p.city : name[0].toUpperCase() + name.slice(1), lb: p.fulltext, la: +p.y.toFixed(5), lo: +p.x.toFixed(5), town, cc: "FR" };
   }).map(p => ({ ...p, lb: p.lb[0].toUpperCase() + p.lb.slice(1), // le nom exact d'abord, puis les communes, puis le reste
     w: (` ${flat(p.n)} `.includes(` ${want} `) ? 4 : 0) + (flat(p.n).replace(/^(le|la|les|l) /, "") === want ? 3 : 0) + (p.town ? 2 : 0) })).filter(p => p.n).sort((a, b) => b.w - a.w)
     .filter(p => { const k = p.lb.replace(/ \S[^,]*$/, "") + p.la.toFixed(1) + p.lo.toFixed(1); return !seen.has(k) && seen.add(k) }).slice(0, 7);
@@ -71,6 +92,10 @@ export async function whereAmI() {
   const p = await new Promise((ok, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(ok, no, { timeout: 12000, maximumAge: 3e5 }) : no(new Error("absent")));
   const la = +p.coords.latitude.toFixed(4), lo = +p.coords.longitude.toFixed(4);
   const r = await json(`${GEO}/geocodage/reverse?lon=${lo}&lat=${la}&limit=1`).catch(() => null), f = r?.features?.[0]?.properties;
+  if (!f) { // hors de France
+    const p = (await json(`${PHOTON}/reverse?lat=${la}&lon=${lo}&lang=fr`).catch(() => null))?.features?.[0]?.properties, cc = p && nation(p.countrycode);
+    if (cc) { const n = p.city || p.name || "Ma position"; return { n, lb: `Ma position, ${n}`, la, lo, cc } }
+  }
   const n = f?.city || f?.name || "Ma position";
   return { n, lb: `Ma position, ${n}`, la, lo };
 }
@@ -134,21 +159,25 @@ export async function sights(c) {
 
 
 // --- variantes d'itinéraire : moteur Valhalla sur OpenStreetMap, serveur public de FOSSGIS (une requête par seconde) ---
-const OSM = "https://valhalla1.openstreetmap.de/route";
+const OSM = "https://valhalla1.openstreetmap.de/route", inFr = p => !p.cc || p.cc === "FR";
 let nextOsm = 0;
 /** Renvoie un ou plusieurs trajets. `o` : { alternates, via: lieu à frôler, tolls: false, highways: false }. */
 export async function osmRoutes(a, b, o = {}, signal) {
   const pt = c => ({ lat: +c.la.toFixed(5), lon: +c.lo.toFixed(5) });
   const body = { costing: "auto", language: "fr-FR", alternates: o.alternates || 0,
     locations: [pt(a), ...(o.via ? [{ ...pt(o.via), type: "through", radius: 100, rank_candidates: false, search_filter: { min_road_class: "trunk" } }] : []), pt(b)],
-    costing_options: { auto: { country_crossing_penalty: 36000, ...(o.tolls === false ? { use_tolls: 0 } : {}), ...(o.highways === false ? { use_highways: 0 } : {}) } } };
+    costing_options: { auto: { ...(inFr(a) && inFr(b) ? { country_crossing_penalty: 36000 } : {}), ...(o.tolls === false ? { use_tolls: 0 } : {}), ...(o.highways === false ? { use_highways: 0 } : {}) } } };
   const text = JSON.stringify(body);
   const { v } = await remember("variante|" + text, 864e5, async () => {
-    const t = Date.now(), at = Math.max(t, nextOsm); nextOsm = at + 1100;
-    if (at > t) await pause(at - t);
-    if (signal?.aborted) throw new DOMException("annulé", "AbortError");
-    const r = await json(`${OSM}?json=${encodeURIComponent(text)}`, { signal });
-    return [r.trip, ...(r.alternates || []).map(x => x.trip)].map(x => ({ km: x.summary.length, s: x.summary.time,
+    let r;
+    for (let i = 0; !r; i++) { // serveur saturé : deux nouvelles tentatives
+      const t = Date.now(), at = Math.max(t, nextOsm); nextOsm = at + 1100;
+      if (at > t) await pause(at - t);
+      if (signal?.aborted) throw new DOMException("annulé", "AbortError");
+      try { r = await json(`${OSM}?json=${encodeURIComponent(text)}`, { signal }) }
+      catch (e) { if (i > 1 || !(e.status === 429 || e.status >= 500)) throw e; await pause(2000 * (i + 1)) }
+    }
+    return [r.trip, ...(r.alternates || []).map(x => x.trip)].map(x => ({ km: x.summary.length, s: x.summary.time, f: x.summary.has_ferry ? 1 : 0,
       legs: x.legs.map(l => ({ p: l.shape, m: l.maneuvers.map(m => [[...(m.street_names || []), ...(m.begin_street_names || [])], m.length, m.time, m.toll ? 1 : 0, m.begin_shape_index, m.end_shape_index]) })) }));
   });
   return v;
@@ -163,6 +192,12 @@ export async function holidays(from, to) { // { V: [{ n: nom, z: zone, a: premie
     const d = s => new Date(s).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
     return { V: r.results.filter(x => /^Vacances/.test(x.description)).map(x => ({ n: x.description, z: x.zones.slice(-1), a: d(x.start_date), b: d(x.end_date) })), F: Object.fromEntries(Object.entries(F).filter(([k]) => k >= from && k <= to)) };
   });
+  return v;
+}
+
+/** Jours fériés nationaux d'un pays voisin : [dates]. Source : Nager.Date. */
+export async function holidaysIn(cc, year) {
+  const { v } = await remember(`feries|${cc}|${year}`, 30 * 864e5, async () => (await json(`https://date.nager.at/api/v3/PublicHolidays/${year}/${cc}`)).filter(x => x.global && x.types.includes("Public")).map(x => x.date));
   return v;
 }
 
