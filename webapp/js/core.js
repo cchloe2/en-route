@@ -135,7 +135,7 @@ export function addPlace(p){
 export const label=c=>c.lb||c.n;
 
 // --- réglages, gardés dans le navigateur ---
-export const st={dep:5,mo:new Date().getMonth(),wk:0,mh:4,bu:150,nb:2,modes:["train","car","cov"],tags:[],wx:"mild",fu:"e10",px:null,pe:null,veh:"th",fc:6.5,fh:4.9,fp:5.8,er:50,bat:60,ec:18,pw:120,ph:.2,pp:.55,cr:.065,hd:"09:00",nt:1,hp:0,rp:0,ou:["fr","etr"],vig:[],own:[],fav:[],tab:"solo",ppl:[{n:"Léa",c:5},{n:"Hugo",c:3},{n:"Inès",c:0}]};
+export const st={dep:5,mo:new Date().getMonth(),wk:0,mh:4,bu:150,nb:2,modes:["train","car","cov"],tags:[],wx:"mild",fu:"e10",px:null,pe:null,veh:"th",fc:6.5,fh:4.9,fp:5.8,er:50,bat:60,ec:18,pw:120,ph:.2,pp:.55,cr:.065,hd:"09:00",nt:1,hp:0,rp:0,beds:{},ou:["fr","etr"],vig:[],own:[],fav:[],tab:"solo",ppl:[{n:"Léa",c:5},{n:"Hugo",c:3},{n:"Inès",c:0}]};
 export const DEF=JSON.parse(JSON.stringify(st)); // réglages de départ, pour « Réinitialiser »
 try{Object.assign(st,JSON.parse(localStorage.getItem("voyage-inverse")||"null")||{})}catch{}
 if(st.bv!==2){if(st.hp===90)st.hp=0;if(st.rp===35)st.rp=0;st.bv=2} // anciens montants proposés d'office : le budget part maintenant de 0

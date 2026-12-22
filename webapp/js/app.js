@@ -291,7 +291,7 @@ function budgetHtml(C,nt){ // le transport choisi, plus des montants que l'utili
   const {A,nb,opt}=C,cov=TM==="cov",pk=TM==="car"?parked(C):[],pe=pk.reduce((s,x)=>s+x.e,0)/nb,tp=TM==="car"?C.per:cov?opt.cov.cost:(opt.train.lo+opt.train.hi)/2,bed=nt*st.hp/(nb>1?2:1),food=(nt+1)*st.rp;
   const f=(id,lb,max,step)=>`<div class="f"><label for="${id}">${lb}</label><input type="number" id="${id}" min="0" max="${max}" step="${step}" value="${st[id]}"></div>`;
   return `<section id="bud"><h3>Budget du voyage</h3><div class="pg3">${f("nt","Nuits à l'arrivée",14,1)}${f("hp","Chambre, la nuit (€)",900,5)}${f("rp","Sur place, par jour (€)",500,5)}</div>
-    <table class="bill"><tr><td>Transport <small>${TM==="train"?"milieu de la fourchette estimée":IN[TM]+(AR?", aller-retour":", aller simple")}${TM==="car"&&A.sum?`, participation de tes passagers déduite (${fC(A.sum)})`:""}</small></td><td>${fC(tp)}</td></tr>${pk.length?`<tr><td>Parking <small>${esc(et(pk.map(x=>`${x.p[0]}, ${stayTxt(x.min)}`)))}${nb>1?`, partagé à ${nb}`:""}</small></td><td>${fC(pe)}</td></tr>`:""}${bed?`<tr><td>Hébergement <small>${nt} nuit${nt>1?"s":""}${nights()?`, dont ${nights()} en étape`:""}, ${nb>1?"chambre partagée à 2":"chambre pour toi"}</small></td><td>${fC(bed)}</td></tr>`:""}${food?`<tr><td>Repas et sorties <small>${nt+1} jour${nt?"s":""}</small></td><td>${fC(food)}</td></tr>`:""}<tr class="tot"><td>Total par personne</td><td>${fC(tp+pe+bed+food)}</td></tr></table><p class="note">${bed||food?"Hébergement et dépenses sur place : ce sont tes montants, pas des prix relevés.":"Ajoute le prix d'une chambre ou tes dépenses sur place, si tu veux le budget complet du voyage."}</p></section>`;
+    <table class="bill"><tr><td>Transport <small>${TM==="train"?"milieu de la fourchette estimée":IN[TM]+(AR?", aller-retour":", aller simple")}${TM==="car"&&A.sum?`, participation de tes passagers déduite (${fC(A.sum)})`:""}</small></td><td>${fC(tp)}</td></tr>${pk.length?`<tr><td>Parking <small>${esc(et(pk.map(x=>`${x.p[0]}, ${stayTxt(x.min)}`)))}${nb>1?`, partagé à ${nb}`:""}</small></td><td>${fC(pe)}</td></tr>`:""}${bed||bedOf(C.d)?`<tr><td>Hébergement <small>${bedOf(C.d)?esc(bedOf(C.d).n)+", ":""}${nt} nuit${nt>1?"s":""}${nights()?`, dont ${nights()} en étape`:""}, ${nb>1?"chambre partagée à 2":"chambre pour toi"}</small></td><td>${bed?fC(bed):"prix à indiquer"}</td></tr>`:""}${food?`<tr><td>Repas et sorties <small>${nt+1} jour${nt?"s":""}</small></td><td>${fC(food)}</td></tr>`:""}<tr class="tot"><td>Total par personne</td><td>${fC(tp+pe+bed+food)}</td></tr></table><p class="note">${bed||food?"Hébergement et dépenses sur place : ce sont tes montants, pas des prix relevés.":"Ajoute le prix d'une chambre ou tes dépenses sur place, si tu veux le budget complet du voyage."}</p></section>`;
 }
 // parkings : où se garer, combien, et ce qu'il reste comme places
 const stayTxt=m=>m<1440?mins(m):m===1440?"24 h":`${Math.round(m/1440)} jours`;
@@ -356,7 +356,7 @@ function roadbook(C,H,t0,end){ // feuille de route : routes, étapes, recharges,
   }
   for(const b of borders(S))L.push({k:b.k,t:timeAt(S,b.k),z:2,c:"stop "+cls(b.k),h:`<b>Frontière : tu entres ${PAYS[b.cc].en}</b><small>${PAYS[b.cc].v.startsWith("pas")?"Les limites de vitesse changent":`Autoroute : ${PAYS[b.cc].v}`}</small>`});
   if(Wk&&Wk.k>0&&TM==="car")L.push({k:Wk.k,t:timeAt(S,Wk.k),z:2,c:"stop "+cls(Wk.k),h:`<b>Plein à ${fP(Wk.p)}</b><small>${addr(Wk.s)}</small>`});
-  L.sort((x,y)=>x.k-y.k||x.z-y.z);L.push({k:R.km,t:R.h,at:end,c:"end",h:`<b>Arrivée ${aN(esc(C.d.n))}</b>`});
+  L.sort((x,y)=>x.k-y.k||x.z-y.z);L.push({k:R.km,t:R.h,at:end,c:"end",h:`<b>Arrivée ${aN(esc(C.d.n))}</b>${bedOf(C.d)?`<small>Nuit : ${esc(bedOf(C.d).n)}</small>`:""}`});
   return `<ol class="road">${L.map(x=>`<li class="${x.c}"><time>${clock(x.at??t0+x.t*60+waited(H,x.k+(x.z===1?.02:0)))}</time><div>${x.h}</div></li>`).join("")}</ol>`;
 }
 
@@ -381,25 +381,34 @@ function showPane(k,focus){
 const tilesHtml=L=>`<div class="sum2">${L.filter(Boolean).map(([p,lb,v,x,id])=>`<${p?`button type="button" data-pane="${p}"`:"div"}${id?` id="${id}"`:""}><span>${lb}</span><b>${v}</b><small>${x}</small></${p?"button":"div"}>`).join("")}</div>`;
 const wTile=(w,p)=>[p,"Météo sur place",`${Math.round(w.T)} °C`,w.F?`${sky(w.F.code)}, pluie ${Math.round(w.F.p)} %`:`${Math.round(w.R)} jours de pluie en ${MOIS[st.mo]}`];
 const frTile=C=>{const L=abroadIn(C,C.S),v=C.VG.reduce((s,x)=>s+x.e,0);return L.length?["route",L.length>1?"Passer les frontières":"Passer la frontière",v?fC(v):"Formalités",v?`vignette, ${esc(et(L.map(c=>PAYS[c].n)))}`:esc(et(L.map(c=>PAYS[c].n)))]:0};
-const bedTile=d=>{const h=HEB&&HEB.i===d.i&&HEB.L;return ["place","Où dormir",h?`${h.length} adresse${h.length>1?"s":""}`:"À la demande",h?"hôtels, gîtes, campings":"hôtels, gîtes, campings"]};
+const bedTile=d=>{const b=bedOf(d),h=HEB&&HEB.i===d.i&&HEB.L;return b?["place","Tu dors",esc(b.n),st.hp?`${fE(st.hp)} la nuit`:"prix de la nuit à indiquer"]:["place","Où dormir",h?`${h.length} adresse${h.length>1?"s":""}`:"À la demande","hôtels, gîtes, campings"]};
 
 // --- hébergements : seulement si on les demande (OpenStreetMap) ---
 const HK={hotel:"Hôtel",motel:"Motel",guest_house:"Chambre d'hôtes",hostel:"Auberge de jeunesse",camp_site:"Camping",caravan_site:"Aire de camping-cars",chalet:"Gîte ou chalet",apartment:"Location meublée",alpine_hut:"Refuge"};
 const HG={hotel:["hotel","motel"],chb:["guest_house"],gite:["chalet","apartment","alpine_hut"],camp:["camp_site","caravan_site"],jeun:["hostel"]},HGL={all:"Tous",hotel:"Hôtels",chb:"Chambres d'hôtes",gite:"Gîtes et locations",camp:"Campings",jeun:"Auberges de jeunesse"};
+const bedOf=d=>d&&(st.beds||{})[label(d)]||null; // hébergement choisi pour cette arrivée
+const setBed=(d,x)=>{st.beds={...(st.beds||{})};if(x)st.beds[label(d)]={n:x.n,k:x.k,la:x.la,lo:x.lo,o:x.o,a:x.a||""};else delete st.beds[label(d)];save();sync()};
 let HEB=null; // {i: destination, st: load|ok|err, L, f: filtre, n: nombre affiché, on: adresse montrée sur la carte}
 function hebHtml(d,nb,dd,nt){
-  const at=d.own?"près de ton arrivée":aN(esc(d.n)),h=`<h3>Où dormir ${at}</h3>`,ci=dd||null,co=ci&&addDays(ci,Math.max(1,nt)),n=Math.max(1,nb);
+  let at=d.own?"près de ton arrivée":aN(esc(d.n)),h=`<h3>Où dormir ${at}</h3>`,ci=dd||null,co=ci&&addDays(ci,Math.max(1,nt)),n=Math.max(1,nb);
   const bq=new URLSearchParams({ss:d.n,group_adults:n,no_rooms:1,...(ci?{checkin:ci,checkout:co}:{})}),aq=new URLSearchParams({adults:n,...(ci?{checkin:ci,checkout:co}:{})});
   const book=`<div class="nav noprint"><a target="_blank" rel="noopener" href="https://www.booking.com/searchresults.fr.html?${esc(bq)}">Prix et disponibilités sur Booking</a><a target="_blank" rel="noopener" href="https://www.airbnb.fr/s/${encodeURIComponent(d.n)}/homes?${esc(aq)}">Sur Airbnb</a></div>`;
-  if(!HEB||HEB.i!==d.i)return `<section id="heb">${h}<p class="facts">Hôtels, chambres d'hôtes, gîtes, campings : je peux te montrer ce qui existe ${d.own?"autour de ton arrivée":`autour ${deN(esc(d.n))}`}.</p><div class="row noprint"><button type="button" class="go2" data-do="heb">Proposer des hébergements</button></div><p class="note">Rien n'est cherché tant que tu ne le demandes pas.</p></section>`;
+  const mine=bedOf(d),dist=x=>{const k=hav(d,x);return k<1?Math.max(50,Math.round(k*20)*50)+" m":fK(k)};
+  if(mine){const mq=new URLSearchParams({ss:`${mine.n}, ${d.n}`,group_adults:n,no_rooms:1,...(ci?{checkin:ci,checkout:co}:{})});
+    h+=`<div class="mybed"><span class="bi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 18v-6.5A2.5 2.5 0 0 1 5.5 9h13a2.5 2.5 0 0 1 2.5 2.5V18M3 15h18M3 18v2M21 18v2M6.5 9V6.5A1.5 1.5 0 0 1 8 5h8a1.5 1.5 0 0 1 1.5 1.5V9"/></svg></span>
+      <div class="bt"><small>Ton hébergement</small><b>${esc(mine.n)}</b><span>${HK[mine.k]||"Hébergement"}, à ${dist(mine)} ${d.own?"de l'arrivée":"du centre"}${mine.a?`, ${esc(mine.a)}`:""}</span></div>
+      <div class="f bp"><label for="hpb">Prix de la nuit (€)</label><input type="number" id="hpb" min="0" max="900" step="5" value="${st.hp||""}" placeholder="à indiquer"></div>
+      <div class="ba noprint"><a target="_blank" rel="noopener" href="https://www.booking.com/searchresults.fr.html?${esc(mq)}">Voir les prix sur Booking</a><a target="_blank" rel="noopener" href="${esc(mine.o)}">Site et téléphone</a><button type="button" class="lk" data-bed="map">Carte</button><button type="button" class="lk" data-bed="off">Retirer</button></div>
+      <p class="note">${st.hp?`Compté dans le budget du voyage : ${nt} nuit${nt>1?"s":""} à ${fE(st.hp)}${nb>1?", chambre partagée à 2":""}.`:"Indique le prix trouvé pour l'ajouter au budget du voyage."}</p></div>`}
+  if(!HEB||HEB.i!==d.i)return `<section id="heb">${h}<p class="facts">Hôtels, chambres d'hôtes, gîtes, campings : je peux te montrer ce qui existe ${d.own?"autour de ton arrivée":`autour ${deN(esc(d.n))}`}.</p><div class="row noprint"><button type="button" class="go2" data-do="heb">${mine?"Voir d'autres hébergements":"Proposer des hébergements"}</button></div><p class="note">Rien n'est cherché tant que tu ne le demandes pas.</p></section>`;
   if(HEB.st==="load")return `<section id="heb">${h}<p class="load">Recherche des hébergements…</p></section>`;
   if(HEB.st==="err")return `<section id="heb">${h}<p class="note">La recherche n'a pas abouti. <button type="button" class="lk" data-do="heb">Réessayer</button></p>${book}</section>`;
   const L=HEB.L,G=Object.keys(HG).filter(g=>L.some(x=>HG[g].includes(x.k))),f=G.includes(HEB.f)?HEB.f:"all",M=f==="all"?L:L.filter(x=>HG[f].includes(x.k)),V=M.slice(0,HEB.n);
   const seg=G.length>1?`<div class="hf" role="group" aria-label="Type d'hébergement">${["all",...G].map(g=>`<button type="button" data-hf="${g}" aria-pressed="${g===f}">${HGL[g]}${g==="all"?"":` (${L.filter(x=>HG[g].includes(x.k)).length})`}</button>`).join("")}</div>`:"";
-  const one=x=>{const j=L.indexOf(x),u=x.o,dist=x.km<1?Math.max(50,Math.round(x.km*20)*50)+" m":fK(x.km);
-    return `<li${HEB.on===j?' class="on"':""}><span><b><a target="_blank" rel="noopener" href="${esc(u)}" title="Fiche OpenStreetMap : site web et téléphone quand ils sont connus">${esc(x.n)}</a></b><small>${HK[x.k]||"Hébergement"}, à ${dist} ${d.own?"de l'arrivée":"du centre"}</small>${x.a?`<small>${esc(x.a)}</small>`:""}</span><span class="px"><button type="button" class="lk" data-hm="${j}" aria-label="Voir ${esc(x.n)} sur la carte">Carte</button></span></li>`};
+  const one=x=>{const j=L.indexOf(x),u=x.o,dist=x.km<1?Math.max(50,Math.round(x.km*20)*50)+" m":fK(x.km),me=mine&&mine.o===x.o;
+    return `<li class="${HEB.on===j?"on":""}${me?" me":""}"><span><b><a target="_blank" rel="noopener" href="${esc(u)}" title="Fiche OpenStreetMap : site web et téléphone quand ils sont connus">${esc(x.n)}</a></b><small>${HK[x.k]||"Hébergement"}, à ${dist} ${d.own?"de l'arrivée":"du centre"}</small>${x.a?`<small>${esc(x.a)}</small>`:""}</span><span class="px"><button type="button" class="lk" data-hm="${j}" aria-label="Voir ${esc(x.n)} sur la carte">Carte</button><button type="button" class="pick${me?" on":""}" data-pickbed="${j}" aria-pressed="${!!me}" aria-label="${me?"Retirer":"Choisir"} ${esc(x.n)}">${me?"Choisi":"Choisir"}</button></span></li>`};
   return `<section id="heb">${h}${L.length?`${seg}<ul class="chg lodge">${V.map(one).join("")}</ul>${M.length>V.length?`<div class="row noprint"><button type="button" class="lk" data-do="hebmore">Voir ${Math.min(20,M.length-V.length)} de plus (${M.length-V.length} en tout)</button></div>`:""}`:`<p class="facts">Aucun hébergement connu dans OpenStreetMap ${d.own?"autour de ton arrivée":`autour ${deN(esc(d.n))}`}.</p>`}
-    ${book}<p class="note">Adresses tirées d'OpenStreetMap, sans prix ni disponibilités. Clique sur un nom pour voir son site ou son téléphone quand ils sont connus. ${st.hp?`Ton budget compte ${fE(st.hp)} la nuit, réglable dans Coûts.`:"Indique le prix d'une chambre dans Coûts pour l'ajouter au budget."}</p></section>`;
+    ${book}<p class="note">Adresses tirées d'OpenStreetMap, sans prix ni disponibilités. Clique sur un nom pour voir son site ou son téléphone quand ils sont connus. ${mine?"":"« Choisir » garde l'adresse dans ton trajet et ajoute son prix au budget."}</p></section>`;
 }
 async function findBeds(d){
   HEB={i:d.i,st:"load",f:"all",n:10};renderTrip();
@@ -467,7 +476,7 @@ function renderTrip(){
   const sk=[o.i,d.i,dd,st.hd,S.length,H.map(h=>h.min)].join("|"),old=$("#sky"),kept=old?.dataset.k===sk?old.innerHTML:"",was=$("#best")?.innerHTML||"",tbw=$("#tbest")?.innerHTML||"",openF=$(".fees")?.open; // la météo déjà affichée reste en place si rien n'a bougé
   $("#trip").innerHTML=tabs0+tabs+acts+body;
   const V=TM==="train"?[]:legs(o,d).flatMap(([a,b],i)=>variants(a,b).filter(v=>v.id!==picked(a,b)).map(v=>({id:v.id,leg:i,S:stepsOf(v),h:roadOf(a,b,v).h})));
-  VIEW={o,d,P,S:TM==="train"?[]:S,W:TM==="car"?W:[],V,E:TM==="car"&&PLAN?PLAN.out:[],see:VIEW&&VIEW.d===d?VIEW.see:null,heb:HEB&&HEB.i===d.i&&HEB.L||null};
+  VIEW={o,d,P,S:TM==="train"?[]:S,W:TM==="car"?W:[],V,E:TM==="car"&&PLAN?PLAN.out:[],see:VIEW&&VIEW.d===d?VIEW.see:null,heb:HEB&&HEB.i===d.i&&HEB.L||null,bed:bedOf(d)};
   drawMap();fillSights(d);
   if(TM!=="train"&&S.length){const el=$("#sky");el.dataset.k=sk;if(kept)el.innerHTML=kept;else fillSky(S,R,H,t0,dd);
     if(was&&BTRIP===o.i+"|"+d.i){$("#best").innerHTML=was;if(tbw&&$("#tbest"))$("#tbest").innerHTML=tbw}BTRIP=o.i+"|"+d.i;fillBest(S,R,H,t0,dd,nt)}
@@ -510,10 +519,11 @@ const place=c=>c.own?`${c.lb}@${c.la},${c.lo}`:c.n;
 const tripUrl=()=>{const q=new URLSearchParams({de:place(who()),vers:place(CITIES[trip])});if(st.tab==="solo")for(const s of T.stops)q.append("par",place(CITIES[s.c])+(s.m===30?"":`~${s.m}`));return "#"+q};
 const favAt=(o,d)=>st.fav.findIndex(f=>f.a.lb===label(o)&&f.b.lb===label(d));
 const pack=c=>({n:c.n,lb:label(c),la:c.la,lo:c.lo,cc:c.cc});
-const favOf=()=>({a:pack(who()),b:pack(CITIES[trip]),s:T.stops.map(s=>({...pack(CITIES[s.c]),m:s.m})),p:T.pas.map(p=>({...p,a:p.a===null?null:label(CITIES[p.a]),b:p.b===null?null:label(CITIES[p.b])})),r:T.back,dt:depDay(),hd:st.hd,ar:AR,nb:st.nb});
+const favOf=()=>({a:pack(who()),b:pack(CITIES[trip]),s:T.stops.map(s=>({...pack(CITIES[s.c]),m:s.m})),p:T.pas.map(p=>({...p,a:p.a===null?null:label(CITIES[p.a]),b:p.b===null?null:label(CITIES[p.b])})),r:T.back,dt:depDay(),hd:st.hd,ar:AR,nb:st.nb,h:bedOf(CITIES[trip]),hp:bedOf(CITIES[trip])?st.hp:undefined});
 function load(f){ // remet les étapes et les passagers d'un trajet enregistré
   const s=(f.s||[]).map(x=>({c:addPlace(x),m:x.m})),at=l=>l===null?null:s.find(x=>label(CITIES[x.c])===l)?.c??null;
   reset({stops:s,pas:(f.p||[]).map(p=>({...p,a:at(p.a),b:at(p.b)})),back:f.r});
+  if(f.h&&f.b){st.beds={...(st.beds||{}),[f.b.lb]:f.h};if(f.hp)st.hp=f.hp}
   if(f.dt!==undefined){DD=f.dt&&f.dt>=iso(TODAY)?f.dt:null;AR=f.ar;if(f.hd)st.hd=f.hd;if(f.nb){st.nb=f.nb;$("#nb").value=f.nb}}
 }
 // --- compte facultatif : les trajets enregistrés suivent la personne sur tous ses appareils ---
@@ -647,7 +657,8 @@ function layTrip(M){ // étiquettes : départ, étapes, arrivée, autres routes,
   if(M.z>=9.6&&isEV()&&PLUGS&&TM==="car"){const b=M.bounds();plugBox(b.s,b.w,b.n,b.e).filter(j=>!E.some(c=>c.j===j)).map(j=>PLUGS.S[j]).sort((x,y)=>y[4]-x[4]).slice(0,60).forEach(s=>plug(s,false))}
   const k=2**M.z*256/4e4*1.4; // pixels par kilomètre, environ
   for(const g of S.filter(g=>g.n&&g.km*k>60).sort((a,b)=>b.km-a.km).slice(0,9))for(const f of [.5,.35,.65]){const [x,y]=M.px(g.p[Math.floor((g.p.length-1)*f)]);if(put(x,y,g.n.length*8+16,22)){h+=shield(g.n).replace("<span",`<span style="${pos(x,y)}"`);break}}
-  if(M.z>=12&&VIEW.heb)VIEW.heb.forEach((x,j)=>{const [a,b]=M.px(x),on=HEB?.on===j;if(put(a,b-23,26,30)||on)h+=`<span class="pump lodge${on?" on":""}" style="${pos(a,b)}" title="${esc(x.n)}, ${HK[x.k]||"hébergement"}">H</span>`});
+  if(VIEW.bed){const [a,b]=M.px(VIEW.bed);put(a,b-23,26,30);h+=`<span class="pump lodge pick" style="${pos(a,b)}" title="Ton hébergement : ${esc(VIEW.bed.n)}">H</span>`}
+  if(M.z>=12&&VIEW.heb)VIEW.heb.forEach((x,j)=>{if(VIEW.bed&&x.o===VIEW.bed.o)return;const [a,b]=M.px(x),on=HEB?.on===j;if(put(a,b-23,26,30)||on)h+=`<span class="pump lodge${on?" on":""}" style="${pos(a,b)}" title="${esc(x.n)}, ${HK[x.k]||"hébergement"}">H</span>`});
   if(M.z>=11)for(const x of VIEW.see||[]){const [a,b]=M.px(x);if(put(a,b,20,20))h+=`<a class="spot" target="_blank" rel="noopener" href="${esc(wiki(x.t))}" style="${pos(a,b)}" aria-label="${esc(x.t)}" title="${esc(x.t)}"></a>`}
   M.marks.innerHTML=h;
 }
@@ -688,6 +699,10 @@ $("#res").addEventListener("click",e=>{
   else if(trip===null)return;
   else if(D.pane)showPane(D.pane,!b.closest(".ptabs"));
   else if(D.hf){HEB.f=D.hf;HEB.n=10;HEB.on=null;renderTrip();$(`[data-hf="${D.hf}"]`)?.focus({preventScroll:true})}
+  else if(D.pickbed){const x=HEB?.L?.[+D.pickbed],d=CITIES[trip];if(!x)return;const was=bedOf(d)?.o===x.o;setBed(d,was?null:x);renderTrip();
+    if(was){say("Hébergement retiré.");$(`[data-pickbed="${D.pickbed}"]`)?.focus({preventScroll:true})}else{say(`${x.n} : choisi. Indique son prix pour le budget.`);$("#hpb")?.focus({preventScroll:true});$("#heb .mybed")?.scrollIntoView({block:"nearest",behavior:"smooth"})}}
+  else if(D.bed){const d=CITIES[trip],x=bedOf(d);if(!x)return;if(D.bed==="off"){setBed(d,null);renderTrip();say("Hébergement retiré.");$("#heb [data-do=heb]")?.focus({preventScroll:true})}
+    else if(TMAP){TMAP.moved=true;TMAP.fit([x],false,16);if(matchMedia("(min-width:761px)").matches)$("#tmap")?.scrollIntoView({block:"nearest",behavior:"smooth"})}}
   else if(D.hm){const x=HEB?.L?.[+D.hm];if(x&&TMAP){HEB.on=+D.hm;VIEW.heb=HEB.L;TMAP.moved=true;TMAP.fit([x],false,16);$$("#heb li").forEach(l=>l.classList.toggle("on",l.contains(b)));if(matchMedia("(min-width:761px)").matches)$("#tmap")?.scrollIntoView({block:"nearest",behavior:"smooth"})}}
   else if(D.do)act(D.do);
   else if("retry" in D)fetchRoute();
@@ -723,6 +738,7 @@ $("#res").addEventListener("change",e=>{
   if(t.id==="hd"&&t.value){st.hd=t.value;save();sync();renderTrip();back()}
   if(t.id==="dd"){DD=t.value||null;sync();renderTrip();back()}
   if(D.vig){st.vig=t.checked?[...st.vig,D.vig]:st.vig.filter(x=>x!==D.vig);save();renderTrip();lead();$(`[data-vig="${D.vig}"]`)?.focus({preventScroll:true})}
+  if(t.id==="hpb"){const v=+t.value;if(v>=0&&v<1000){st.hp=v;save();sync();renderTrip();$("#hpb")?.focus({preventScroll:true})}return}
   if(["nt","hp","rp"].includes(t.id)){const v=+t.value;if(t.value!==""&&v>=0&&v<1000)st[t.id]=t.id==="nt"?Math.min(14,Math.round(v)):v;save();renderTrip();back()}
 });
 $("#favs").addEventListener("click",e=>{
