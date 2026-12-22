@@ -3,14 +3,83 @@
   "short_name": "En route",
   "description": "Prépare tes trajets en France : itinéraires au choix, étapes, prix réels des carburants, péages, recharge, covoiturage et météo sur la route.",
   "lang": "fr",
-  "start_url": "./",
+  "id": "./",
+  "start_url": "./?ouvrir=trajets",
   "scope": "./",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#0b4f60",
   "icons": [
-    { "src": "icons/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icons/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icons/icone.svg", "sizes": "any", "type": "image/svg+xml" }
+    {
+      "src": "icons/icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icone.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Mes trajets",
+      "short_name": "Mes trajets",
+      "description": "Tes trajets prévus et habituels",
+      "url": "./?ouvrir=trajets",
+      "icons": [
+        {
+          "src": "icons/icone-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Nouveau trajet",
+      "short_name": "Nouveau trajet",
+      "description": "Préparer un trajet",
+      "url": "./?ouvrir=nouveau",
+      "icons": [
+        {
+          "src": "icons/icone-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Trouver une idée",
+      "short_name": "Une idée",
+      "description": "Où partir selon ton temps et ton budget",
+      "url": "./?ouvrir=idee",
+      "icons": [
+        {
+          "src": "icons/icone-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Entre amis",
+      "short_name": "Entre amis",
+      "description": "Le point de rencontre le plus juste",
+      "url": "./?ouvrir=amis",
+      "icons": [
+        {
+          "src": "icons/icone-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

@@ -481,8 +481,10 @@ function renderTrip(){
       cout:bill+(cov||!solo?"":ridersHtml(C))+plein+(isEV()&&!cov&&S.length?plugsHtml():"")+bud+co,
       place:pk+see+hebHtml(d,nb,dd,nt)},{sum:"l'essentiel",dep:`à ${clock(t0)}`,route:R.known?fK(R.km):"",cout:cov?fE(opt.cov.cost):`${fE(per)}${nb>1||A.L.length?" / pers.":""}`,place:d.own?"à l'arrivée":esc(d.n)});
   }
-  const isFav=favAt(o,d)>=0;
-  const acts=`<div class="acts noprint"><button type="button" data-do="fav" aria-pressed="${isFav}">${isFav?"Enregistré":"Enregistrer pour plus tard"}</button><button type="button" data-do="share">Partager</button><button type="button" data-do="print">Imprimer</button><span id="said" role="status"></span></div>`;
+  const isFav=favAt(o,d)>=0,isHab=habOf(),hTrip=TM==="car"?(end-t0)/60:opt[TM].h;
+  CAL1=dd?calOf(o,d,dd,st.hd,hTrip,location.href.split("#")[0]+tripUrl(),AR):null;
+  const calBtn=CAL1?`<details class="cal"><summary>Ajouter à l'agenda</summary><div><a href="${esc(CAL1.g)}" target="_blank" rel="noopener">Google Agenda</a><button type="button" data-do="ics">iPhone, Outlook… (fichier .ics)</button></div></details>`:`<button type="button" data-do="nocal">Ajouter à l'agenda</button>`;
+  const acts=`<div class="acts noprint"><button type="button" data-do="fav" aria-pressed="${isFav}">${isFav?"Enregistré":"Enregistrer pour plus tard"}</button>${solo&&st.fn==="trajet"?`<button type="button" data-do="hab" aria-pressed="${isHab}">${isHab?"Trajet habituel":"Marquer comme habituel"}</button>`:""}${calBtn}<button type="button" data-do="share">Partager</button><button type="button" data-do="print">Imprimer</button><span id="said" role="status"></span></div>`;
   const sk=[o.i,d.i,dd,st.hd,S.length,H.map(h=>h.min)].join("|"),old=$("#sky"),kept=old?.dataset.k===sk?old.innerHTML:"",was=$("#best")?.innerHTML||"",tbw=$("#tbest")?.innerHTML||"",openF=$(".fees")?.open; // la météo déjà affichée reste en place si rien n'a bougé
   $("#trip").innerHTML=tabs0+tabs+acts+body;pill(false);
   const V=TM==="train"?[]:legs(o,d).flatMap(([a,b],i)=>variants(a,b).filter(v=>v.id!==picked(a,b)).map(v=>({id:v.id,leg:i,S:stepsOf(v),h:roadOf(a,b,v).h})));
@@ -529,7 +531,8 @@ const place=c=>c.own?`${c.lb}@${c.la},${c.lo}`:c.n;
 const tripUrl=()=>{const q=new URLSearchParams({de:place(who()),vers:place(CITIES[trip])});if(st.tab==="solo")for(const s of T.stops)q.append("par",place(CITIES[s.c])+(s.m===30?"":`~${s.m}`));return "#"+q};
 const favAt=(o,d)=>st.fav.findIndex(f=>f.a.lb===label(o)&&f.b.lb===label(d));
 const pack=c=>({n:c.n,lb:label(c),la:c.la,lo:c.lo,cc:c.cc});
-const favOf=()=>({a:pack(who()),b:pack(CITIES[trip]),s:T.stops.map(s=>({...pack(CITIES[s.c]),m:s.m})),p:T.pas.map(p=>({...p,a:p.a===null?null:label(CITIES[p.a]),b:p.b===null?null:label(CITIES[p.b])})),r:T.back,dt:depDay(),hd:st.hd,ar:AR,nb:st.nb,h:bedOf(CITIES[trip]),hp:bedOf(CITIES[trip])?st.hp:undefined});
+const habOf=()=>trip!==null&&!!st.fav[favAt(who(),CITIES[trip])]?.hab; // trajet habituel : refait souvent, sans date fixe
+const favOf=()=>({a:pack(who()),b:pack(CITIES[trip]),s:T.stops.map(s=>({...pack(CITIES[s.c]),m:s.m})),p:T.pas.map(p=>({...p,a:p.a===null?null:label(CITIES[p.a]),b:p.b===null?null:label(CITIES[p.b])})),r:T.back,dt:habOf()?null:depDay(),hd:st.hd,hab:habOf()||undefined,ar:AR,nb:st.nb,h:bedOf(CITIES[trip]),hp:bedOf(CITIES[trip])?st.hp:undefined});
 function load(f){ // remet les étapes et les passagers d'un trajet enregistré
   const s=(f.s||[]).map(x=>({c:addPlace(x),m:x.m})),at=l=>l===null?null:s.find(x=>label(CITIES[x.c])===l)?.c??null;
   reset({stops:s,pas:(f.p||[]).map(p=>({...p,a:at(p.a),b:at(p.b)})),back:f.r});
@@ -629,14 +632,19 @@ function favs(){
   const n=st.fav.length;$("#nfav").hidden=!n;$("#nfav").textContent=n>1?`${n} trajets enregistrés`:"1 trajet enregistré";
   $("#favs").hidden=st.fn!=="trajet";if(st.fn!=="trajet")return;
   accUi();$("#favn").textContent=n?(session()?"Enregistrés sur ton compte : tu les retrouves sur tous tes appareils.":"Gardés dans ce navigateur, sur cet appareil."):"Rien pour l'instant. Choisis un départ et une arrivée, puis « Enregistrer pour plus tard » : le trajet t'attendra ici.";
-  const now=iso(TODAY),key=f=>!f.dt?"1":f.dt>=now?"0"+f.dt+f.hd:"2"+f.dt;
+  const now=iso(TODAY),key=f=>f.hab?"!":!f.dt?"1":f.dt>=now?"0"+f.dt+f.hd:"2"+f.dt;
   $("#favl").innerHTML=st.fav.map((f,k)=>({f,k})).sort((x,y)=>key(x.f).localeCompare(key(y.f))).map(({f,k})=>{
     const a=CITIES[addPlace(f.a)],b=CITIES[addPlace(f.b)],nb=f.nb||st.nb,x=options(a,b,{...params(),nb}).car,s=f.s||[],one=f.ar===false;
     const left=f.dt?Math.round((new Date(f.dt+"T12:00")-TODAY)/864e5):null,q=f.dt&&left>=0&&CAL&&busy(f.dt),on=trip===b.i&&st.dep===a.i;
+    if(f.hab)return `<li class="hab${on?" on":""}"><div class="d"><b>Habituel</b><span>Quand tu veux</span></div>
+      <div class="t"><button type="button" class="lk" data-fav="${k}">${esc(a.n)} → ${esc(b.n)}</button><small>${s.length?`par ${esc(et(s.map(x=>x.n)))}, `:""}${one?"aller simple":"aller-retour"}, ${nb} voyageur${nb>1?"s":""}</small></div>
+      <div class="p"><b>${fT(x.h,x.real)}</b><small>environ ${fE(one?x.cost/2:x.cost)} par pers.</small><button type="button" class="now" data-now="${k}">Partir maintenant</button></div>
+      <button type="button" class="x" data-unfav="${k}" aria-label="Supprimer ${esc(a.n)} vers ${esc(b.n)}">✕</button></li>`;
+    const cal=f.dt&&left>=0?calOf(a,b,f.dt,f.hd,x.h,location.href.split("#")[0]+"#"+new URLSearchParams({de:place(a),vers:place(b)}),!one):null;if(cal)CALS[k]=cal;
     const when=left===null?"Date à choisir":left<0?"Passé":left===0?"Aujourd'hui":left===1?"Demain":`Dans ${left} jours`;
     return `<li class="${on?"on":""}${left<0&&left!==null?" old":""}"><div class="d">${f.dt?`<b>${day(f.dt,{weekday:"short",day:"numeric",month:"short"})}</b>`:""}<span>${when}${f.dt&&left>=0?`, ${clock(hm(f.hd))}`:""}</span></div>
       <div class="t"><button type="button" class="lk" data-fav="${k}">${esc(a.n)} → ${esc(b.n)}</button><small>${s.length?`par ${esc(et(s.map(x=>x.n)))}, `:""}${one?"aller simple":"aller-retour"}, ${nb} voyageur${nb>1?"s":""}</small></div>
-      <div class="p"><b>${fT(x.h,x.real)}</b><small>${s.length?"sans les étapes, ":""}environ ${fE(one?x.cost/2:x.cost)} par pers.</small>${q&&q.go>1?`<small class="ko">route : jour ${LV[q.go]}</small>`:""}</div>
+      <div class="p"><b>${fT(x.h,x.real)}</b><small>${s.length?"sans les étapes, ":""}environ ${fE(one?x.cost/2:x.cost)} par pers.</small>${q&&q.go>1?`<small class="ko">route : jour ${LV[q.go]}</small>`:""}${cal?`<details class="cal"><summary>Ajouter à l'agenda</summary><div><a href="${esc(cal.g)}" target="_blank" rel="noopener">Google Agenda</a><button type="button" data-ics="${k}">iPhone, Outlook… (.ics)</button></div></details>`:""}</div>
       <button type="button" class="x" data-unfav="${k}" aria-label="Supprimer ${esc(a.n)} vers ${esc(b.n)}">✕</button></li>`}).join("");
 }
 
@@ -673,12 +681,31 @@ function layTrip(M){ // étiquettes : départ, étapes, arrivée, autres routes,
   M.marks.innerHTML=h;
 }
 const say=t=>{const e=$("#said");if(e)e.textContent=t};
+// --- agenda : un événement à l'heure du départ, avec un rappel 30 min avant ; aucun compte ni service tiers ---
+let CAL1=null;const CALS={};
+function calOf(a,b,dt,hd,h,url,ar){
+  const s=new Date(dt+"T"+(hd||"09:00")),e=new Date(+s+Math.max(30,Math.round(h*60))*6e4),f=x=>iso(x).replace(/-/g,"")+"T"+String(x.getHours()).padStart(2,"0")+String(x.getMinutes()).padStart(2,"0")+"00";
+  const t=`Trajet ${a.n} → ${b.n}`,x=`Environ ${fT(h,true)} de route${ar?", aller-retour":""}. Itinéraire, coûts et météo sur En route :\n${url}`;
+  return {t,x,s:f(s),e:f(e),loc:a.n,file:`${a.n}-${b.n}`.replace(/[^\p{L}\d-]+/gu,"-"),
+    g:"https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:t,dates:f(s)+"/"+f(e),details:x,location:a.n,ctz:"Europe/Paris"})};
+}
+function icsFile(c){
+  if(!c)return;const q=v=>String(v).replace(/[\\;,]/g,m=>"\\"+m).replace(/\n/g,"\\n");
+  const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//En route//FR","CALSCALE:GREGORIAN","METHOD:PUBLISH","BEGIN:VEVENT",`UID:${c.s}-${c.file}@en-route`,"DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z",
+    "DTSTART:"+c.s,"DTEND:"+c.e,"SUMMARY:"+q(c.t),"LOCATION:"+q(c.loc),"DESCRIPTION:"+q(c.x),"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+q("Départ bientôt : "+c.t),"TRIGGER:-PT30M","END:VALARM","END:VEVENT","END:VCALENDAR"];
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([L.join("\r\n")+"\r\n"],{type:"text/calendar;charset=utf-8"}));a.download=c.file+".ics";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5e3);
+}
 function gpx(){ // tracé exact, pour un GPS ou une application qui lit les fichiers GPX
   const {o,d,P,S}=VIEW,t=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="En route" xmlns="http://www.topografix.com/GPX/1/1">\n${P.map(c=>`<wpt lat="${c.la}" lon="${c.lo}"><name>${esc(c.n)}</name></wpt>`).join("\n")}\n<trk><name>${esc(o.n)} - ${esc(d.n)}</name><trkseg>\n${S.flatMap(g=>g.p).map(p=>`<trkpt lat="${p.la.toFixed(5)}" lon="${p.lo.toFixed(5)}"/>`).join("\n")}\n</trkseg></trk>\n</gpx>`;
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"application/gpx+xml"}));a.download=`${o.n}-${d.n}`.replace(/[^\p{L}\d-]+/gu,"-")+".gpx";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3);
 }
 async function act(k){
   const o=who(),d=CITIES[trip];
+  if(k==="ics")return icsFile(CAL1);
+  if(k==="nocal"){showPane("dep",true);say("Choisis d'abord le jour du départ, ici dans « Départ ».");return}
+  if(k==="hab"){
+    const i=favAt(o,d);if(i<0){st.fav.push({...favOf(),hab:true,dt:null})}else{st.fav[i].hab=!st.fav[i].hab;if(st.fav[i].hab)st.fav[i].dt=null}
+    const on=st.fav[favAt(o,d)].hab;keepFav();renderTrip();favs();$("[data-do=hab]")?.focus({preventScroll:true});say(on?"Ajouté à tes trajets habituels : tu le relances d'un geste depuis tes trajets.":"Ce n'est plus un trajet habituel.");return}
   if(k==="print")return print();
   if(k==="gpx")return gpx();
   if(k==="pkmap"){if(NEAR&&TMAP){TMAP.moved=true;TMAP.fit([NEAR.c,...NEAR.L.map(x=>({la:x.p[1],lo:x.p[2]}))],false,15.5);$("#tmap").scrollIntoView({block:"center",behavior:"smooth"})}return}
@@ -752,7 +779,11 @@ $("#res").addEventListener("change",e=>{
   if(["nt","hp","rp"].includes(t.id)){const v=+t.value;if(t.value!==""&&v>=0&&v<1000)st[t.id]=t.id==="nt"?Math.min(14,Math.round(v)):v;save();renderTrip();back()}
 });
 $("#favs").addEventListener("click",e=>{
-  const D=e.target.closest("button")?.dataset;if(!D||(D.fav===undefined&&D.unfav===undefined))return;
+  const D=e.target.closest("button")?.dataset;if(D?.ics!==undefined)return icsFile(CALS[+D.ics]);
+  if(D?.now!==undefined){ // trajet habituel : on part aujourd'hui, dès que possible
+    const f=st.fav[+D.now];setFn("trajet");st.dep=addPlace(f.a);$("#kept").textContent="";fillCities();openTrip(addPlace(f.b));
+    const m=new Date().getHours()*60+new Date().getMinutes()+10,r=Math.ceil(m/5)*5;if(r<1440){DD=iso(TODAY);st.hd=String(Math.floor(r/60)).padStart(2,"0")+":"+String(r%60).padStart(2,"0")}else DD=addDays(iso(TODAY),1);save();render();return}
+  if(!D||(D.fav===undefined&&D.unfav===undefined))return;
   if(D.unfav){st.fav.splice(+D.unfav,1);keepFav();trip===null?favs():render();return}
   const f=st.fav[+D.fav];setFn("trajet");st.dep=addPlace(f.a);$("#kept").textContent="";fillCities();openTrip(addPlace(f.b));
 });
@@ -885,7 +916,13 @@ function sources(){const M=DATA.meta;$("#src").textContent=`Sources : itinérair
 // --- démarrage ---
 fillCities();
 if(FRESH&&st.fn==="idee"&&location.hash.includes("vers="))setFn("trajet"); // lien partagé : on arrive sur le trajet
+const OUV=new URLSearchParams(location.search).get("ouvrir"); // raccourcis de l'icône et lancement de l'application installée
+if(!location.hash&&OUV){if(["trajets","nouveau"].includes(OUV))setFn("trajet");else if(OUV==="idee"||OUV==="amis")setFn(OUV);
+  const u=new URL(location.href);u.searchParams.delete("ouvrir");history.replaceState(null,"",u)}
 if(!location.hash||!readUrl())render();
+if(!location.hash&&OUV)requestAnimationFrame(()=>{
+  if(OUV==="trajets"&&st.fav.length)$("#favs").scrollIntoView({block:"start"});
+  else if(OUV==="trajets"||OUV==="nouveau"){$("#to").scrollIntoView({block:"center"});$("#to").focus({preventScroll:true})}});
 if(session())whoIsIt().then(s=>{if(s){syncFavs();if(fromLogin?.ok){ACC.open=true;accUi();if(st.fn!=="trajet"&&trip===null){setFn("trajet");render()}}}else accUi()});else accUi();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&session()?.u&&Date.now()-ACC.at>6e4)syncFavs()}); // trajets changés sur un autre appareil
 addEventListener("popstate",readUrl);

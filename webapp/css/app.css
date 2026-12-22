@@ -483,3 +483,18 @@ footer .fb img{flex:none;width:44px;height:44px}
 .see3 .im img{transition:transform .8s cubic-bezier(.2,.7,.2,1),translate .5s cubic-bezier(.2,.7,.2,1)}
 .see3 a:hover .im img{transform:scale(1.08)}.see3 a.tilt .im img{translate:calc(var(--mx,0) * -8px) calc(var(--my,0) * -6px)}
 @media (prefers-reduced-motion:reduce){.hero img.on{animation:none}.brand:hover img,.c .ph.tilt,.see3 a:hover .im img{transform:none}}
+
+/* agenda : petit menu à deux choix */
+.cal{position:relative}.cal summary{list-style:none;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:99px;font-weight:600;cursor:pointer;background:linear-gradient(180deg,var(--gl-top),var(--gl-bot)),var(--gl-tint);box-shadow:inset 0 1px 0 var(--gl-hi),inset 0 0 0 1px var(--gl-edge)}
+.cal summary::-webkit-details-marker{display:none}.cal summary::before{content:"";width:16px;height:16px;margin-right:8px;background:currentColor;-webkit-mask:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>') center/contain no-repeat;mask:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>') center/contain no-repeat}
+.cal[open] summary{background:var(--petrol);color:#fff}
+.cal>div{position:absolute;z-index:30;top:calc(100% + 6px);left:0;display:grid;min-width:250px;padding:6px;border-radius:16px;background:var(--card);box-shadow:0 18px 40px -14px rgb(6 30 38/.45),inset 0 0 0 1px var(--gl-edge);animation:accin .18s ease-out}
+.cal>div a,.cal>div button{display:flex;align-items:center;min-height:44px;padding:0 14px;border:0;border-radius:11px;background:none;color:inherit;font:inherit;font-weight:600;text-decoration:none;text-align:left;box-shadow:none}
+.cal>div a:hover,.cal>div button:hover{background:var(--soft);transform:none}
+.favl .cal,.favl .now{position:relative;z-index:2;margin-top:8px;justify-self:start}.favl .cal summary{min-height:36px;padding:0 14px;font-size:14px}.favl .cal>div{left:auto;right:0}
+.favl .now{display:inline-flex;align-items:center;min-height:38px;padding:0 16px;border:0;border-radius:99px;background:linear-gradient(180deg,rgb(255 255 255/.28),rgb(255 255 255/0) 60%),var(--petrol);color:#fff;font-weight:700;font-size:15px}
+.favl .now:hover{filter:brightness(1.12)}
+.favl li.hab{background:color-mix(in srgb,var(--time) 12%,var(--soft))}.favl li.hab .d b{color:var(--petrol)}
+.cal[open]{z-index:80}.cal>div{z-index:80}
+.cal>div{background:color-mix(in srgb,var(--bg) 94%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}
+.cal>div{min-width:290px}.cal>div a,.cal>div button{white-space:nowrap}
