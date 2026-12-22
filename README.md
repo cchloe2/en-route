@@ -170,6 +170,18 @@ python build_webapp.py
 
 À lancer après chaque script ci-dessus. Écrit `webapp/data/`. Chaque fichier est facultatif : sans lui, la webapp garde l'estimation ou interroge l'IGN en direct.
 
+## 10. Comptes (facultatif)
+
+Sans réglage, les trajets enregistrés restent dans le navigateur. Avec un projet [Supabase](https://supabase.com) (gratuit), on peut se connecter avec Google ou par un lien reçu par e-mail, et retrouver ses trajets sur tous ses appareils. Le code (`webapp/js/compte.js`) appelle directement les API de Supabase, sans bibliothèque.
+
+1. Sur supabase.com, créer un projet, région Europe (Paris ou Francfort).
+2. SQL Editor : coller `supabase/compte.sql`, puis Run. Le script crée la table `trajets_utilisateurs`, ses règles de sécurité (chacun ne voit que ses trajets) et la fonction « Supprimer mon compte ».
+3. Authentication, URL Configuration : Site URL `https://cchloe2.github.io/en-route/`, et dans Redirect URLs cette adresse plus `http://localhost:8124/` et `http://127.0.0.1:8124/`.
+4. Google Cloud Console : créer un identifiant OAuth de type « Application Web », avec comme URI de redirection autorisée `https://<projet>.supabase.co/auth/v1/callback`. Reporter l'ID client et le code secret dans Supabase, Authentication, Providers, Google. Le code secret ne va jamais dans le dépôt.
+5. Dans `webapp/js/config.js`, mettre l'URL du projet et la clé publique (Project Settings, API). Cette clé est faite pour être publique : les règles RLS protègent les données.
+
+Tant que `config.js` est vide, rien ne change : pas de bouton, aucune requête.
+
 ## Fichiers
 
 | Fichier | Rôle |

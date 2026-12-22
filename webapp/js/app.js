@@ -5,6 +5,7 @@ import {PAYS,ZONES,NATIONAL,ccOf,around as lands} from "./pays.js";
 import {T,reset,points,legs,nights,direct,addStop,tour,others,timeAt,timeline,waited,riders} from "./trip.js";
 import {places,whereAmI,roadWeather,sights,holidaysIn,lodgings} from "./live.js";
 import {RoadMap} from "./map.js";
+import {accountsOn,back as fromLogin,session,whoIsIt,withGoogle,byMail,signOut,pull,push,forget} from "./compte.js";
 import {LOTS,loadLots,lotsNear,parkCost,refreshFree} from "./parking.js";
 import {dayOptions,pick as bestOf,weatherAt} from "./depart.js";
 
@@ -514,8 +515,47 @@ function load(f){ // remet les étapes et les passagers d'un trajet enregistré
   reset({stops:s,pas:(f.p||[]).map(p=>({...p,a:at(p.a),b:at(p.b)})),back:f.r});
   if(f.dt!==undefined){DD=f.dt&&f.dt>=iso(TODAY)?f.dt:null;AR=f.ar;if(f.hd)st.hd=f.hd;if(f.nb){st.nb=f.nb;$("#nb").value=f.nb}}
 }
+// --- compte facultatif : les trajets enregistrés suivent la personne sur tous ses appareils ---
+const ACC={st:"",at:0,msg:fromLogin?.err?"La connexion n'a pas abouti : "+fromLogin.err:"",mail:false,sent:""};
+const keepFav=()=>{st.favAt=Date.now();save();if(session())push(st.fav).then(()=>{ACC.st="ok";ACC.at=Date.now();accUi()},e=>{ACC.st="err";ACC.msg=e.message;accUi()})};
+async function syncFavs(){
+  const s=session();if(!s?.u)return;ACC.st="sync";accUi();
+  try{const R=await pull(),k=f=>f.a.lb+"|"+f.b.lb;
+    if(st.favUser!==s.u.id){ // première connexion sur cet appareil : on réunit les trajets du compte et ceux de l'appareil
+      const M=new Map((R?.L||[]).map(f=>[k(f),f]));for(const f of st.fav)if(!M.has(k(f)))M.set(k(f),f);
+      st.fav=[...M.values()];st.favUser=s.u.id;st.favAt=Date.now();save();await push(st.fav);
+    }else if(!R)await push(st.fav);
+    else if(R.t>(st.favAt||0)){st.fav=R.L;st.favAt=R.t;save()} // changé sur un autre appareil
+    else if((st.favAt||0)>R.t)await push(st.fav);
+    ACC.st="ok";ACC.at=Date.now();ACC.msg="";
+  }catch(e){ACC.st="err";ACC.msg=e.message}
+  accUi();trip===null?favs():render();
+}
+function accUi(){
+  const el=$("#acc");if(!el)return;el.hidden=!accountsOn;if(!accountsOn)return;const s=session(),msg=ACC.msg?`<p class="note ko" role="alert">${esc(ACC.msg)}</p>`:"";
+  if(!s){el.innerHTML=`<div class="acct"><span class="av" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></span><p><b>Retrouve tes trajets sur tous tes appareils</b><small>Compte gratuit. Sans compte, ils restent sur cet appareil.</small></p></div>
+    <div class="accb"><button type="button" class="acc1" data-acc="google"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.3-.2-1.9H12v3.6h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.2Z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1A10 10 0 0 0 2 12c0 1.6.4 3.2 1.1 4.6L6.4 14Z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10c.8-2.3 3-4.1 5.6-4.1Z"/></svg>Continuer avec Google</button>
+    ${ACC.mail?`<form class="accm" id="accm"><input type="email" id="accmail" required autocomplete="email" placeholder="ton@adresse.fr" aria-label="Ton adresse e-mail"><button type="submit">Recevoir le lien</button></form>`:`<button type="button" data-acc="mail">Avec mon e-mail</button>`}</div>
+    ${ACC.sent?`<p class="note" role="status">Lien envoyé à ${esc(ACC.sent)}. Ouvre-le sur cet appareil pour te connecter.</p>`:""}${msg}`;return}
+  const nm=s.u?.nom||s.u?.mail||"Ton compte",stx=ACC.st==="sync"?"Synchronisation…":ACC.st==="err"?"Pas synchronisé pour l'instant":ACC.at?`Trajets synchronisés à ${new Date(ACC.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`:"Connexion…";
+  el.innerHTML=`<div class="acct"><span class="av on" aria-hidden="true">${esc((nm.trim()[0]||"?").toUpperCase())}</span><p><b>${esc(nm)}</b><small>${s.u?.nom&&s.u?.mail?esc(s.u.mail)+", ":""}${stx}</small></p></div>
+    <div class="accb"><button type="button" data-acc="out">Se déconnecter</button><button type="button" class="lk" data-acc="del">Supprimer mon compte</button></div>${msg}`;
+}
+$("#acc")?.addEventListener("click",async e=>{
+  const k=e.target.closest("[data-acc]")?.dataset.acc;if(!k)return;ACC.msg="";
+  if(k==="google")return withGoogle();
+  if(k==="mail"){ACC.mail=true;accUi();$("#accmail")?.focus();return}
+  if(k==="out"){await signOut();st.fav=[];st.favUser=null;st.favAt=0;save();ACC.st="";accUi();favs();$("#kept").textContent="Déconnecté. Tes trajets restent sur ton compte.";return}
+  if(k==="del"){if(!confirm("Supprimer ton compte et les trajets qui y sont enregistrés ? C'est définitif. Une copie reste sur cet appareil."))return;
+    try{await forget();st.favUser=null;save();ACC.st="";accUi();favs()}catch(x){ACC.msg="Suppression impossible pour l'instant : "+x.message;accUi()}}
+});
+$("#acc")?.addEventListener("submit",async e=>{
+  e.preventDefault();const m=$("#accmail").value.trim();if(!m)return;
+  try{await byMail(m);ACC.sent=m;ACC.mail=false}catch(x){ACC.msg="Envoi impossible : "+x.message}accUi();
+});
+
 function sync(){ // un trajet enregistré suit les changements de date, d'heure, d'étapes ou de passagers
-  const i=trip!==null&&st.tab==="solo"?favAt(who(),CITIES[trip]):-1;if(i>=0){st.fav[i]=favOf();save();favs()}
+  const i=trip!==null&&st.tab==="solo"?favAt(who(),CITIES[trip]):-1;if(i>=0){st.fav[i]=favOf();keepFav();favs()}
 }
 function changed(refetch){ // étapes ou passagers modifiés : l'adresse et le trajet enregistré suivent
   sync();history.replaceState(null,"",tripUrl());renderTrip();lead();if(refetch)fetchRoute();
@@ -559,7 +599,7 @@ function formDate(){ // la date, l'heure et le type de trajet sont aussi dans la
 function favs(){
   const n=st.fav.length;$("#nfav").hidden=!n;$("#nfav").textContent=n>1?`${n} trajets enregistrés`:"1 trajet enregistré";
   $("#favs").hidden=st.fn!=="trajet";if(st.fn!=="trajet")return;
-  $("#favn").textContent=n?"Gardés dans ce navigateur, sur cet appareil.":"Rien pour l'instant. Choisis un départ et une arrivée, puis « Enregistrer pour plus tard » : le trajet t'attendra ici.";
+  accUi();$("#favn").textContent=n?(session()?"Enregistrés sur ton compte : tu les retrouves sur tous tes appareils.":"Gardés dans ce navigateur, sur cet appareil."):"Rien pour l'instant. Choisis un départ et une arrivée, puis « Enregistrer pour plus tard » : le trajet t'attendra ici.";
   const now=iso(TODAY),key=f=>!f.dt?"1":f.dt>=now?"0"+f.dt+f.hd:"2"+f.dt;
   $("#favl").innerHTML=st.fav.map((f,k)=>({f,k})).sort((x,y)=>key(x.f).localeCompare(key(y.f))).map(({f,k})=>{
     const a=CITIES[addPlace(f.a)],b=CITIES[addPlace(f.b)],nb=f.nb||st.nb,x=options(a,b,{...params(),nb}).car,s=f.s||[],one=f.ar===false;
@@ -618,7 +658,7 @@ async function act(k){
   if(k==="pas"){T.pas.push({n:"",a:null,b:null,p:null,r:"ar"});changed();$("#pn"+(T.pas.length-1))?.focus({preventScroll:true});return}
   if(k==="fav"){
     const i=favAt(o,d);if(i>=0)st.fav.splice(i,1);else st.fav.push(favOf());
-    save();renderTrip();favs();$("[data-do=fav]").focus({preventScroll:true});say(i>=0?"Retiré de tes trajets prévus.":st.fn==="trajet"?"Ajouté à tes trajets prévus, plus haut.":"Enregistré. Tu le retrouves dans « Préparer un trajet ».");return;
+    keepFav();renderTrip();favs();$("[data-do=fav]").focus({preventScroll:true});say(i>=0?"Retiré de tes trajets prévus.":st.fn==="trajet"?"Ajouté à tes trajets prévus, plus haut.":"Enregistré. Tu le retrouves dans « Préparer un trajet ».");return;
   }
   const url=location.href.split("#")[0]+tripUrl();
   try{if(navigator.share&&matchMedia("(pointer:coarse)").matches)await navigator.share({title:`${o.n} → ${d.n}`,url});else{await navigator.clipboard.writeText(url);say("Lien copié.")}}
@@ -677,8 +717,8 @@ $("#res").addEventListener("change",e=>{
   if(["nt","hp","rp"].includes(t.id)){const v=+t.value;if(t.value!==""&&v>=0&&v<1000)st[t.id]=t.id==="nt"?Math.min(14,Math.round(v)):v;save();renderTrip();back()}
 });
 $("#favs").addEventListener("click",e=>{
-  const D=e.target.closest("button")?.dataset;if(!D)return;
-  if(D.unfav){st.fav.splice(+D.unfav,1);save();trip===null?favs():render();return}
+  const D=e.target.closest("button")?.dataset;if(!D||(D.fav===undefined&&D.unfav===undefined))return;
+  if(D.unfav){st.fav.splice(+D.unfav,1);keepFav();trip===null?favs():render();return}
   const f=st.fav[+D.fav];setFn("trajet");st.dep=addPlace(f.a);$("#kept").textContent="";fillCities();openTrip(addPlace(f.b));
 });
 
@@ -778,7 +818,7 @@ const need=()=>{if(trip!==null)return false;$("#kept").textContent="Choisis d'ab
 $("#go").addEventListener("click",()=>{if(st.fn==="trajet"&&need())return;$("#res").scrollIntoView({behavior:"smooth"})});
 $("#keep").addEventListener("click",()=>{
   if(need())return;const o=who(),d=CITIES[trip];if(o===d){$("#kept").textContent="Le départ et l'arrivée sont au même endroit.";return}
-  const i=favAt(o,d);if(i<0)st.fav.push(favOf());else st.fav[i]=favOf();save();render();
+  const i=favAt(o,d);if(i<0)st.fav.push(favOf());else st.fav[i]=favOf();keepFav();render();
   $("#kept").textContent=`${i<0?"Enregistré":"Mis à jour"} : ${o.n} → ${d.n}${DD?`, ${day(DD)}`:", sans date pour l'instant"}.`;
 });
 $("#more").addEventListener("click",()=>{all=true;cards()});
@@ -805,6 +845,8 @@ function sources(){const M=DATA.meta;$("#src").textContent=`Sources : itinérair
 fillCities();
 if(FRESH&&st.fn==="idee"&&location.hash.includes("vers="))setFn("trajet"); // lien partagé : on arrive sur le trajet
 if(!location.hash||!readUrl())render();
+if(session())whoIsIt().then(s=>{if(s){syncFavs();if(fromLogin?.ok){if(st.fn!=="trajet"&&trip===null){setFn("trajet");render()}$("#favs").scrollIntoView({behavior:"smooth"})}}else accUi()});else accUi();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&session()?.u&&Date.now()-ACC.at>6e4)syncFavs()}); // trajets changés sur un autre appareil
 addEventListener("popstate",readUrl);
 new ResizeObserver(()=>{if(trip===null)drawMap()}).observe($("#map"));
 const fuel=()=>loadFuel().then(()=>{ONKEY=null;render()}).catch(()=>{if(!isEV())$("#totemt").textContent="Prix des stations indisponibles : saisis ton prix au litre."});
