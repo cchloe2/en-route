@@ -762,7 +762,9 @@ function lead(){ // phrase d'accroche quand un trajet est ouvert
   $("#lead").innerHTML=x?`${cap(deN(esc(o.n)))} ${aN(esc(d.n)).replace(/^(à l'|à |au |aux )/,"$1<b>")}</b>${T.stops.length?` par ${esc(et(T.stops.map(s=>CITIES[s.c].n)))}`:""} : ${fT(x.h,x.real)} ${IN[m]}, ${euro(x,m)} <span class="nw">${AR?"aller-retour":"aller simple"}</span> par personne.`:`<b>${esc(d.n)}</b>, au départ de ${esc(et(ORIG.map(c=>c.n)))}.`;
 }
 const et=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" et "+a[a.length-1];
-function render(){
+const paintRange=r=>r.style.setProperty("--p",((r.value-r.min)/(r.max-r.min)*100).toFixed(1)+"%"); // partie remplie du curseur
+document.addEventListener("input",e=>{if(e.target.type==="range")paintRange(e.target)});
+function render(){$$("input[type=range]").forEach(paintRange);
   read();save();
   const solo=st.tab==="solo",plan=st.fn==="trajet";
   $$("#form [data-fn]").forEach(e=>e.hidden=!e.dataset.fn.split(" ").includes(st.fn));$("#form").dataset.f=st.fn;
