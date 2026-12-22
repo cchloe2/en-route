@@ -359,10 +359,15 @@ function roadbook(C,H,t0,end){ // feuille de route : routes, étapes, recharges,
 }
 
 // --- fiche en onglets : un résumé, puis une partie à la fois ---
-const PL={sum:"Résumé",dep:"Départ",route:"Route",cout:"Coûts",place:"Sur place"};
+const PL={sum:"Résumé",dep:"Départ",route:"Route",cout:"Coûts",place:"Sur place"},PI={ // icônes des onglets, au trait
+  sum:'<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
+  dep:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  route:'<circle cx="6" cy="18.5" r="2"/><circle cx="18" cy="5.5" r="2"/><path d="M8 18.5h8a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h8"/>',
+  cout:'<path d="M17.5 6.3a7 7 0 1 0 0 11.4"/><path d="M4 10.3h9M4 13.7h9"/>',
+  place:'<path d="M12 21s-6.5-5.4-6.5-10.8a6.5 6.5 0 0 1 13 0C18.5 15.6 12 21 12 21Z"/><circle cx="12" cy="10.2" r="2.3"/>'};
 let PANE="sum";
-function panes(PN){const K=Object.keys(PN).filter(k=>PN[k]);if(!K.includes(PANE))PANE="sum";
-  return `<div class="ptabs noprint" role="tablist" aria-label="Parties de la fiche">${K.map(k=>`<button type="button" role="tab" id="pt-${k}" aria-controls="pn-${k}" data-pane="${k}" aria-selected="${k===PANE}" tabindex="${k===PANE?0:-1}">${PL[k]}</button>`).join("")}</div>`
+function panes(PN,SUB={}){const K=Object.keys(PN).filter(k=>PN[k]);if(!K.includes(PANE))PANE="sum";
+  return `<div class="ptabs noprint" role="tablist" aria-label="Parties de la fiche">${K.map(k=>`<button type="button" role="tab" id="pt-${k}" aria-controls="pn-${k}" data-pane="${k}" aria-selected="${k===PANE}" tabindex="${k===PANE?0:-1}"><svg class="pi" viewBox="0 0 24 24" aria-hidden="true">${PI[k]}</svg><span><b>${PL[k]}</b>${SUB[k]?`<small>${SUB[k]}</small>`:""}</span></button>`).join("")}</div>`
     +K.map((k,i)=>`<div class="pn" id="pn-${k}" role="tabpanel" aria-labelledby="pt-${k}"${k===PANE?"":" hidden"}>${PN[k]}${K[i+1]?`<div class="nextp noprint"><button type="button" data-pane="${K[i+1]}">Ensuite : ${PL[K[i+1]].toLowerCase()} →</button></div>`:""}</div>`).join("");
 }
 function showPane(k,focus){
@@ -428,7 +433,7 @@ function renderTrip(){
     body=panes({sum:`<section><p class="facts"><b>${fT(t.h,t.real)}</b> ${t.real&&!v?"avec le train le plus rapide de la journée, correspondances comprises":"porte à porte estimé"}${P.length>2?", sans compter le temps passé aux étapes":""}${v?`, dont un bout de route : ${esc(t.via.join(", "))}`:""}. ${meteo}</p><div class="opts">${arSeg}</div></section>`+tilesHtml([["cout","Billet",`${Math.round(t.lo)} à ${fE(t.hi)}`,"par personne, estimation"],wTile(w,null),fr&&frTile(C),bedTile(d)]),
       route:path+fr+`<section class="nav noprint"><a target="_blank" rel="noopener" href="https://www.sncf-connect.com/">Voir les vrais billets sur SNCF Connect</a></section>`,
       cout:`<section><h3>Coût du trajet</h3><table class="bill"><tr><td>Billet <small>fourchette estimée par personne, selon la date d'achat</small></td><td>${Math.round(t.lo)} à ${Math.round(t.hi)} €</td></tr><tr><td>En voiture, pour comparer <small>${nb>1?`par personne, à ${nb}`:"ce que tu paierais"}</small></td><td>${fC(per)}</td></tr></table></section>`+bud+co,
-      place:see+hebHtml(d,nb,dd,nt)});
+      place:see+hebHtml(d,nb,dd,nt)},{sum:"l'essentiel",route:t.via.length?"train et route":"en train",cout:`${Math.round(t.lo)} à ${fE(t.hi)}`,place:d.own?"à l'arrivée":esc(d.n)});
   }else{
     const nS=H.filter(h=>h.min).length;
     const inf=`<section><p class="facts"><b>${fK(R.km)}</b>${R.known?`${R.paid<1?", sans péage":`, dont <b>${fK(R.paid)}</b> à péage`}. ${fT(R.h,true)} de conduite sans trafic${nS?`, plus ${nS} arrêt${nS>1?"s":""} (${mins(Math.round(wait))})`:""}.`:" environ, distance et durée estimées."} Arrivée vers <b>${when(end)}</b>. ${meteo}</p><div class="opts"><div class="f"><label for="dd">Je pars le</label><input type="date" id="dd" min="${iso(TODAY)}" value="${dd||""}"></div><div class="f"><label for="hd">À</label><input type="time" id="hd" value="${st.hd}"></div>${arSeg}</div></section>`;
@@ -453,7 +458,7 @@ function renderTrip(){
       dep:(S.length?`<section id="best"></section>`:"")+busyHtml(dd,t0,nt)+(S.length?`<section id="sky"></section>`:""),
       route:path+(S.length?waysHtml(C):"")+fr+`<section><h3>Feuille de route</h3>${S.length?roadbook(C,H,t0,end):load}</section>`+halt+nav,
       cout:bill+(cov||!solo?"":ridersHtml(C))+plein+(isEV()&&!cov&&S.length?plugsHtml():"")+bud+co,
-      place:pk+see+hebHtml(d,nb,dd,nt)});
+      place:pk+see+hebHtml(d,nb,dd,nt)},{sum:"l'essentiel",dep:`à ${clock(t0)}`,route:R.known?fK(R.km):"",cout:cov?fE(opt.cov.cost):`${fE(per)}${nb>1||A.L.length?" / pers.":""}`,place:d.own?"à l'arrivée":esc(d.n)});
   }
   const isFav=favAt(o,d)>=0;
   const acts=`<div class="acts noprint"><button type="button" data-do="fav" aria-pressed="${isFav}">${isFav?"Enregistré":"Enregistrer pour plus tard"}</button><button type="button" data-do="share">Partager</button><button type="button" data-do="print">Imprimer</button><span id="said" role="status"></span></div>`;
