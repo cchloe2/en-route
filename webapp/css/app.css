@@ -189,7 +189,7 @@ input[type=time]{appearance:none;height:48px;padding:0 12px;border:1px solid var
 .par .wrap{grid-template-columns:minmax(0,1fr)}.par{padding-block:48px}}
 @media(max-width:420px){.pg{grid-template-columns:minmax(0,1fr)}}
 @keyframes drift{from{scale:1}to{scale:1.06}}
-@keyframes rise{from{opacity:.2;transform:translateY(36px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:.2;translate:0 36px}to{opacity:1;translate:none}}
 .hero img.on{animation:drift 16s ease-out both}
 @supports(animation-timeline:view()){.c .ph,.resh,.par h2,.pg .f{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 60%}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -466,3 +466,20 @@ footer .fb img{flex:none;width:44px;height:44px}
 .rv{opacity:0;transform:translateY(22px);transition:opacity .7s ease var(--d,0ms),transform .7s cubic-bezier(.2,.7,.2,1) var(--d,0ms)}
 .rv.shown{opacity:1;transform:none}
 @media print{.rv{opacity:1!important;transform:none!important}.ptabs .pk{display:none}}
+
+/* logo : petit saut au survol */
+.brand img{transition:transform .5s cubic-bezier(.3,1.6,.5,1)}.brand:hover img{transform:rotate(-6deg) scale(1.08)}
+/* photo du haut : lent va-et-vient continu, et léger décalage avec la souris */
+.hero img.on{animation:drift2 26s ease-in-out infinite alternate}
+@keyframes drift2{from{scale:1.02}to{scale:1.1}}
+.hero img{translate:calc(var(--mx,0) * -18px) calc(var(--my,0) * -12px);transition:opacity .7s ease,translate .9s cubic-bezier(.2,.7,.2,1)}
+.hero .brand img{translate:none}
+/* photos des destinations : la vignette s'incline vers la souris, la photo glisse à l'opposé */
+.c .ph{transition:transform .5s cubic-bezier(.2,.7,.2,1),box-shadow .3s}
+.c .ph.tilt{transform:perspective(900px) rotateX(calc(var(--my,0) * -5deg)) rotateY(calc(var(--mx,0) * 6deg))}
+.c .ph img{transition:transform .6s cubic-bezier(.2,.7,.2,1),translate .5s cubic-bezier(.2,.7,.2,1)}
+.c .ph.tilt img{translate:calc(var(--mx,0) * -10px) calc(var(--my,0) * -8px)}
+/* tuiles « À voir sur place » : la photo avance doucement au survol */
+.see3 .im img{transition:transform .8s cubic-bezier(.2,.7,.2,1),translate .5s cubic-bezier(.2,.7,.2,1)}
+.see3 a:hover .im img{transform:scale(1.08)}.see3 a.tilt .im img{translate:calc(var(--mx,0) * -8px) calc(var(--my,0) * -6px)}
+@media (prefers-reduced-motion:reduce){.hero img.on{animation:none}.brand:hover img,.c .ph.tilt,.see3 a:hover .im img{transform:none}}

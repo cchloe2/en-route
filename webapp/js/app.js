@@ -385,7 +385,7 @@ function showPane(k,focus){
   const was=PANE;PANE=k;$$("#trip .ptabs button").forEach(b=>{const on=b.dataset.pane===k;b.setAttribute("aria-selected",on);b.tabIndex=on?0:-1});$$("#trip .pn").forEach(p=>p.hidden=p.id!=="pn-"+k);
   const bar=$("#trip .ptabs"),pn=$("#pn-"+k);
   if(bar&&pn){const want=(parseFloat(getComputedStyle(bar).top)||0)+bar.offsetHeight+12,y=pn.getBoundingClientRect().top;if(y<want)scrollBy({top:y-want,behavior:"instant"})}
-  pill(true);if(was!==k&&pn&&!CALM.matches)pn.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:260,easing:"cubic-bezier(.2,.7,.2,1)"});
+  tabTitle();pill(true);if(was!==k&&pn&&!CALM.matches)pn.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:260,easing:"cubic-bezier(.2,.7,.2,1)"});
   if(focus)$("#pt-"+k)?.focus({preventScroll:true});
 }
 const tilesHtml=L=>`<div class="sum2">${L.filter(Boolean).map(([p,lb,v,x,id])=>`<${p?`button type="button" data-pane="${p}"`:"div"}${id?` id="${id}"`:""}><span>${lb}</span><b>${v}</b><small>${x}</small></${p?"button":"div"}>`).join("")}</div>`;
@@ -894,6 +894,23 @@ const fuel=()=>loadFuel().then(()=>{ONKEY=null;render()}).catch(()=>{if(!isEV())
 loadCalendar().then(()=>{busyNote();if(trip!==null)renderTrip()}).catch(()=>{});
 fuel();loadForecast().then(()=>render()).catch(()=>{});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&FUEL&&Date.now()-FUEL.at>30*6e4)fuel()}); // prix rafraîchis au retour sur l'application
+// --- titre de l'onglet du navigateur, selon ce qui est à l'écran ---
+function tabTitle(){
+  const h=($("#rh")?.textContent||"").trim();let t;
+  if(trip!==null&&h)t=h+(PANE!=="sum"&&PL[PANE]?" · "+PL[PANE]:"");
+  else if(h&&!/^Destinations$/.test(h))t=st.fn==="amis"?"Entre amis · "+h:h;
+  document.title=t?t+" · En route":"En route, compagnon de trajets et planificateur de voyages";
+}
+new MutationObserver(tabTitle).observe($("#rh"),{childList:true,characterData:true,subtree:true});tabTitle();
+// --- les photos suivent un peu la souris (ordinateur seulement) ---
+if(!CALM.matches&&matchMedia("(hover:hover) and (pointer:fine)").matches){
+  let el=null,ev=null,q=0;
+  const clear=e=>{if(e){e.style.removeProperty("--mx");e.style.removeProperty("--my");e.classList.remove("tilt")}};
+  addEventListener("pointermove",e=>{ev=e;if(!q)q=requestAnimationFrame(()=>{q=0;const z=ev.target.closest?.(".c, .see3 a, #hero"),t=z?.classList.contains("c")?z.querySelector(".ph"):z; // la carte entière est cliquable : on incline sa photoif(t!==el){clear(el);el=t}
+    if(!t)return;const r=t.getBoundingClientRect();t.classList.add("tilt");
+    const k=v=>Math.max(-.5,Math.min(.5,v)).toFixed(3);t.style.setProperty("--mx",k((ev.clientX-r.left)/r.width-.5));t.style.setProperty("--my",k((ev.clientY-r.top)/r.height-.5))})},{passive:true});
+  document.documentElement.addEventListener("pointerleave",()=>{clear(el);el=null});
+}
 if(!CALM.matches&&"IntersectionObserver" in window){ // apparition douce des blocs plus bas dans la page, une seule fois
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("shown");io.unobserve(e.target)}}),{rootMargin:"0px 0px -6% 0px"});
   $$(".resh, #couts .wrap>div, #favs>h2, #favs>p, footer .wrap>*").forEach(el=>{if(el.getBoundingClientRect().top>innerHeight){el.classList.add("rv");el.style.setProperty("--d",[...el.parentNode.children].indexOf(el)%3*90+"ms");io.observe(el)}});
