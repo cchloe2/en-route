@@ -51,7 +51,7 @@
     <div class="f" data-fn="idee amis"><label for="mh">Trajet max. <output id="mho"></output></label><input type="range" id="mh" min="1" max="8" step="0.5" value="4"></div>
     <div class="f" data-fn="idee amis"><label for="bu">Budget A/R <output id="buo"></output></label><input type="range" id="bu" min="20" max="400" step="10" value="150"></div>
     <div class="f nb" data-fn="idee trajet"><label for="nb">Voyageurs</label><input type="number" id="nb" min="1" max="7" value="2"></div>
-    <div class="cta"><button type="button" class="go" id="go">Voir les destinations</button><button type="button" class="keep" id="keep" data-fn="trajet" hidden>Enregistrer pour plus tard</button><span id="kept" role="status"></span><button type="button" class="lk reset" id="reset">Réinitialiser les filtres</button></div>
+    <div class="cta"><button type="button" class="go" id="go">Voir les destinations</button><button type="button" class="keep" id="keep" data-fn="trajet" hidden>Enregistrer pour plus tard</button><button type="button" class="lk" id="bbgo" data-fn="trajet" hidden>Coller depuis BlaBlaCar</button><span id="kept" role="status"></span><button type="button" class="lk reset" id="reset">Réinitialiser les filtres</button></div>
   </div>
   <div class="row2">
     <fieldset data-fn="idee amis"><legend>Où ?</legend><div class="chips" id="ou">
@@ -107,6 +107,7 @@
 
 </main>
 <footer><div class="wrap"><div class="fb"><img src="icons/logo-anime.svg" alt="" width="44" height="44"><p><b>En route</b><span>Ton compagnon de trajets et de voyages, fait de données ouvertes.</span></p></div><nav aria-label="Pied de page"><a href="sources.html">Sources, crédits et vie privée</a><a href="https://github.com/cchloe2/en-route" target="_blank" rel="noopener">Le code sur GitHub</a></nav></div></footer>
+<dialog id="bbd" aria-labelledby="bbt"><h2 id="bbt">Coller depuis BlaBlaCar</h2><p class="bbh">Sur la page de ton trajet BlaBlaCar, sélectionne tout (Ctrl+A, ou sur téléphone appui long puis « Tout sélectionner »), copie, puis colle ici. Le texte est lu sur ton appareil et n'est envoyé nulle part.</p><textarea id="bbq" rows="6" aria-label="Texte copié depuis la page du trajet BlaBlaCar" placeholder="Trajet de … à … le …"></textarea><p id="bbm" role="status"></p><div class="dlg"><button type="button" class="go2" id="bbok">Remplir mon trajet</button><button type="button" class="lk" id="bbpaste">Coller</button><button type="button" class="lk" id="bbx">Fermer</button></div></dialog>
 <dialog id="finder" aria-labelledby="ft"><h2 id="ft">Quel lieu ?</h2><input type="text" id="fq" autocomplete="off" aria-label="Commune, adresse ou lieu" placeholder="Clisson, Bruges, Puy du Fou…"><ul id="fl"></ul><p id="fm" role="status"></p><div class="dlg"><button type="button" class="lk" id="fg">Utiliser ma position</button><button type="button" class="lk" id="fx">Fermer</button></div></dialog>
 
 </body>

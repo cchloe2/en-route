@@ -2,8 +2,8 @@
 import {CITIES,hav,drive,steps,options,energy,works,tolls} from "./core.js";
 
 /** stops : [{ c: rang du lieu, m: minutes sur place, ou "n" pour une nuit }] ; pas : passagers en covoiturage ; back : retour par les étapes ("same") ou "direct". */
-export const T={on:true,stops:[],pas:[],back:"same"};
-export const reset=o=>{T.stops=o?.stops||[];T.pas=o?.pas||[];T.back=o?.back||"same"};
+export const T={on:true,stops:[],pas:[],back:"same",bb:""}; // bb : lien du trajet sur BlaBlaCar, s'il vient de là
+export const reset=o=>{T.stops=o?.stops||[];T.pas=o?.pas||[];T.back=o?.back||"same";T.bb=o?.bb||""};
 export const stops=()=>T.on?T.stops:[];
 export const points=(o,d)=>[o,...stops().map(s=>CITIES[s.c]),d];
 export const legs=(o,d)=>{const P=points(o,d);return P.slice(1).map((b,i)=>[P[i],b])};

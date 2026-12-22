@@ -5,6 +5,7 @@ import {PAYS,ZONES,NATIONAL,ccOf,around as lands} from "./pays.js";
 import {T,reset,points,legs,nights,direct,addStop,tour,others,timeAt,timeline,waited,riders} from "./trip.js";
 import {places,whereAmI,roadWeather,sights,holidaysIn,lodgings,placePhoto} from "./live.js";
 import {RoadMap} from "./map.js";
+import {readBlaBlaCar} from "./blablacar.js";
 import {accountsOn,back as fromLogin,session,whoIsIt,withGoogle,byMail,signOut,pull,push,forget} from "./compte.js";
 import {LOTS,loadLots,lotsNear,parkCost,refreshFree} from "./parking.js";
 import {dayOptions,pick as bestOf,weatherAt} from "./depart.js";
@@ -203,7 +204,7 @@ let VIEW=null; // ce que la carte doit montrer
 const STAY=[[0,"sans s'arrêter"],[15,"15 min"],[30,"30 min"],[60,"1 h"],[120,"2 h"],[180,"3 h"],[300,"5 h"],["n","une nuit"]];
 function pathHtml(o,d){ // départ, étapes, arrivée
   return `<section class="path"><h3>Ton parcours</h3><ol class="pts"><li><b>${esc(o.n)}</b></li>${T.stops.map((s,i)=>{const n=esc(CITIES[s.c].n);return `<li class="via"><b>${n}</b><select data-st="${i}" aria-label="Temps sur place, ${n}">${STAY.map(([v,t])=>`<option value="${v}"${String(v)===String(s.m)?" selected":""}>${t}</option>`).join("")}</select><span class="mv"><button type="button" data-up="${i}" aria-label="Monter ${n}"${i?"":" disabled"}>↑</button><button type="button" data-down="${i}" aria-label="Descendre ${n}"${i<T.stops.length-1?"":" disabled"}>↓</button><button type="button" data-del="${i}" aria-label="Retirer ${n}">✕</button></span></li>`}).join("")}<li class="to"><b>${esc(d.n)}</b></li></ol>
-    <div class="row noprint"><button type="button" class="lk" data-do="stop">Ajouter une étape</button>${T.stops.length&&AR?`<div class="seg" role="group" aria-label="Retour"><button type="button" data-back="same" aria-selected="${T.back==="same"}">Retour par les étapes</button><button type="button" data-back="direct" aria-selected="${T.back==="direct"}">Retour direct</button></div>`:""}</div></section>`;
+    <div class="row noprint"><button type="button" class="lk" data-do="stop">Ajouter une étape</button><button type="button" class="lk" data-do="bb">Coller depuis BlaBlaCar</button>${T.stops.length&&AR?`<div class="seg" role="group" aria-label="Retour"><button type="button" data-back="same" aria-selected="${T.back==="same"}">Retour par les étapes</button><button type="button" data-back="direct" aria-selected="${T.back==="direct"}">Retour direct</button></div>`:""}</div></section>`;
 }
 function waysHtml(C){ // itinéraires au choix, partie par partie
   const Lg=legs(C.o,C.d);if(LEG>=Lg.length)LEG=0;const [a,b]=Lg[LEG],V=variants(a,b),on=picked(a,b);
@@ -239,7 +240,7 @@ function ridersHtml(C){ // passagers pris en covoiturage
   const at=(i,k,lb,f,a,b)=>`<div class="f"><label for="p${f}${i}">${lb}</label><select id="p${f}${i}" data-p="${i}" data-f="${f}">${P.slice(a,b).map((c,j)=>{const q=j+a;return `<option value="${q===0||q===z?"":c.i}"${q===k?" selected":""}>${esc(c.n)}</option>`}).join("")}</select></div>`;
   const one=(p,i)=>`<div class="pa"><div class="f"><label for="pn${i}">Prénom</label><input type="text" id="pn${i}" data-p="${i}" data-f="n" maxlength="30" value="${esc(p.n)}" placeholder="Passager ${i+1}"></div>${z>1?at(i,p.ia,"Monte à","a",0,z)+at(i,p.ib,"Descend à","b",1,z+1):""}${AR?`<div class="f"><label for="pr${i}">Trajet</label><select id="pr${i}" data-p="${i}" data-f="r"><option value="ar"${p.r==="ar"?" selected":""}>Aller et retour</option><option value="a"${p.r==="a"?" selected":""}>Un seul sens</option></select></div>`:""}<div class="f"><label for="pp${i}">Prix par trajet (€)</label><input type="number" id="pp${i}" data-p="${i}" data-f="p" min="0" max="300" step="0.5" value="${p.p??""}" placeholder="${num(p.fair.toFixed(2))}"></div><button type="button" class="x" data-rmp="${i}" aria-label="Retirer ${esc(p.n||"ce passager")}">✕</button></div>`;
   return `<section id="pas"><h3>Passagers en covoiturage</h3>${A.L.length?`<div class="pas">${A.L.map(one).join("")}</div>`:`<p class="facts">Tu emmènes quelqu'un ? Sa participation se déduit du coût du trajet et de ton budget.</p>`}
-    <div class="row noprint">${A.L.length<7?`<button type="button" class="lk" data-do="pas">Ajouter un passager</button>`:""}<a class="lk" target="_blank" rel="noopener" href="https://www.blablacar.fr/offer-seats">Publier mon trajet sur BlaBlaCar</a></div>
+    <div class="row noprint">${A.L.length<7?`<button type="button" class="lk" data-do="pas">Ajouter un passager</button>`:""}${T.bb?`<a class="lk" target="_blank" rel="noopener" href="${esc(T.bb)}">Voir ce trajet sur BlaBlaCar</a>`:`<a class="lk" target="_blank" rel="noopener" href="https://www.blablacar.fr/offer-seats">Publier mon trajet sur BlaBlaCar</a>`}<button type="button" class="lk" data-do="bb">Coller depuis BlaBlaCar</button></div>
     ${A.L.length?`<p class="note">Laisse le prix vide pour un partage équitable entre les ${all} personnes à bord, selon la distance de chacun.${all>5?` Vous êtes ${all} : vérifie le nombre de places.`:""}</p>`:""}${A.over?`<p class="win">Tes passagers paieraient plus que leur part, qui est de ${fC(A.max)} au total. Le covoiturage est un partage des frais : il ne doit pas te faire gagner d'argent.</p>`:""}</section>`;
 }
 function plugsHtml(){ // où recharger une voiture électrique
@@ -484,7 +485,7 @@ function renderTrip(){
   const isFav=favAt(o,d)>=0,isHab=habOf(),hTrip=TM==="car"?(end-t0)/60:opt[TM].h;
   CAL1=dd?calOf(o,d,dd,st.hd,hTrip,location.href.split("#")[0]+tripUrl(),AR):null;
   const calBtn=CAL1?`<details class="cal"><summary>Ajouter à l'agenda</summary><div><a href="${esc(CAL1.g)}" target="_blank" rel="noopener">Google Agenda</a><button type="button" data-do="ics">iPhone, Outlook… (fichier .ics)</button></div></details>`:`<button type="button" data-do="nocal">Ajouter à l'agenda</button>`;
-  const acts=`<div class="acts noprint"><button type="button" data-do="fav" aria-pressed="${isFav}">${isFav?"Enregistré":"Enregistrer pour plus tard"}</button>${solo&&st.fn==="trajet"?`<button type="button" data-do="hab" aria-pressed="${isHab}">${isHab?"Trajet habituel":"Marquer comme habituel"}</button>`:""}${calBtn}<button type="button" data-do="share">Partager</button><button type="button" data-do="print">Imprimer</button><span id="said" role="status"></span></div>`;
+  const acts=`<div class="acts noprint"><button type="button" data-do="fav" aria-pressed="${isFav}">${isFav?"Enregistré":"Enregistrer pour plus tard"}</button>${solo&&st.fn==="trajet"?`<button type="button" data-do="hab" aria-pressed="${isHab}">${isHab?"Trajet habituel":"Marquer comme habituel"}</button>`:""}${calBtn}<button type="button" data-do="share">Partager</button><button type="button" data-do="print">Imprimer</button><span id="said" role="status">${esc(BBNOTE)}</span></div>`;
   const sk=[o.i,d.i,dd,st.hd,S.length,H.map(h=>h.min)].join("|"),old=$("#sky"),kept=old?.dataset.k===sk?old.innerHTML:"",was=$("#best")?.innerHTML||"",tbw=$("#tbest")?.innerHTML||"",openF=$(".fees")?.open; // la météo déjà affichée reste en place si rien n'a bougé
   $("#trip").innerHTML=tabs0+tabs+acts+body;pill(false);
   const V=TM==="train"?[]:legs(o,d).flatMap(([a,b],i)=>variants(a,b).filter(v=>v.id!==picked(a,b)).map(v=>({id:v.id,leg:i,S:stepsOf(v),h:roadOf(a,b,v).h})));
@@ -532,10 +533,10 @@ const tripUrl=()=>{const q=new URLSearchParams({de:place(who()),vers:place(CITIE
 const favAt=(o,d)=>st.fav.findIndex(f=>f.a.lb===label(o)&&f.b.lb===label(d));
 const pack=c=>({n:c.n,lb:label(c),la:c.la,lo:c.lo,cc:c.cc});
 const habOf=()=>trip!==null&&!!st.fav[favAt(who(),CITIES[trip])]?.hab; // trajet habituel : refait souvent, sans date fixe
-const favOf=()=>({a:pack(who()),b:pack(CITIES[trip]),s:T.stops.map(s=>({...pack(CITIES[s.c]),m:s.m})),p:T.pas.map(p=>({...p,a:p.a===null?null:label(CITIES[p.a]),b:p.b===null?null:label(CITIES[p.b])})),r:T.back,dt:habOf()?null:depDay(),hd:st.hd,hab:habOf()||undefined,ar:AR,nb:st.nb,h:bedOf(CITIES[trip]),hp:bedOf(CITIES[trip])?st.hp:undefined});
+const favOf=()=>({a:pack(who()),b:pack(CITIES[trip]),s:T.stops.map(s=>({...pack(CITIES[s.c]),m:s.m})),p:T.pas.map(p=>({...p,a:p.a===null?null:label(CITIES[p.a]),b:p.b===null?null:label(CITIES[p.b])})),r:T.back,bb:T.bb||undefined,dt:habOf()?null:depDay(),hd:st.hd,hab:habOf()||undefined,ar:AR,nb:st.nb,h:bedOf(CITIES[trip]),hp:bedOf(CITIES[trip])?st.hp:undefined});
 function load(f){ // remet les étapes et les passagers d'un trajet enregistré
   const s=(f.s||[]).map(x=>({c:addPlace(x),m:x.m})),at=l=>l===null?null:s.find(x=>label(CITIES[x.c])===l)?.c??null;
-  reset({stops:s,pas:(f.p||[]).map(p=>({...p,a:at(p.a),b:at(p.b)})),back:f.r});
+  reset({stops:s,pas:(f.p||[]).map(p=>({...p,a:at(p.a),b:at(p.b)})),back:f.r,bb:f.bb});
   if(f.h&&f.b){st.beds={...(st.beds||{}),[f.b.lb]:f.h};if(f.hp)st.hp=f.hp}
   if(f.dt!==undefined){DD=f.dt&&f.dt>=iso(TODAY)?f.dt:null;AR=f.ar;if(f.hd)st.hd=f.hd;if(f.nb){st.nb=f.nb;$("#nb").value=f.nb}}
 }
@@ -593,7 +594,7 @@ function changed(refetch){ // étapes ou passagers modifiés : l'adresse et le t
   sync();history.replaceState(null,"",tripUrl());renderTrip();lead();if(refetch)fetchRoute();
 }
 function openTrip(i,o={}){
-  if(trip!==i)PANE="sum";
+  if(trip!==i)PANE="sum";BBNOTE="";
   trip=i;PLEIN="moy";PARKS={};PKAT=null;PKM={};ONKEY=null;LEG=0;forgetPicks();if(!o.keep){TM="car";WHO=0;AR=true}
   if(!o.same){const f=st.tab==="solo"?st.fav[favAt(who(),CITIES[i])]:null;if(f)load(f);else reset()}
   fillCities();render();fetchRoute();
@@ -682,7 +683,7 @@ function layTrip(M){ // étiquettes : départ, étapes, arrivée, autres routes,
 }
 const say=t=>{const e=$("#said");if(e)e.textContent=t};
 // --- agenda : un événement à l'heure du départ, avec un rappel 30 min avant ; aucun compte ni service tiers ---
-let CAL1=null;const CALS={};
+let CAL1=null,BBNOTE=""; // BBNOTE : résumé de ce qui a été lu sur BlaBlaCar, affiché jusqu'au prochain trajetconst CALS={};
 function calOf(a,b,dt,hd,h,url,ar){
   const s=new Date(dt+"T"+(hd||"09:00")),e=new Date(+s+Math.max(30,Math.round(h*60))*6e4),f=x=>iso(x).replace(/-/g,"")+"T"+String(x.getHours()).padStart(2,"0")+String(x.getMinutes()).padStart(2,"0")+"00";
   const t=`Trajet ${a.n} → ${b.n}`,x=`Environ ${fT(h,true)} de route${ar?", aller-retour":""}. Itinéraire, coûts et météo sur En route :\n${url}`;
@@ -701,6 +702,7 @@ function gpx(){ // tracé exact, pour un GPS ou une application qui lit les fich
 }
 async function act(k){
   const o=who(),d=CITIES[trip];
+  if(k==="bb")return bbOpen();
   if(k==="ics")return icsFile(CAL1);
   if(k==="nocal"){showPane("dep",true);say("Choisis d'abord le jour du départ, ici dans « Départ ».");return}
   if(k==="hab"){
@@ -872,6 +874,36 @@ $("#fl").addEventListener("keydown",e=>{const L=$$("#fl button"),k=L.indexOf(doc
 $("#fl").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b)chosen(FL[+b.dataset.k])});
 $("#fg").addEventListener("click",async()=>{$("#fm").textContent="Localisation…";try{chosen(await whereAmI())}catch{$("#fm").textContent="Position indisponible. Autorise la localisation ou tape le nom de ta commune."}});
 $("#fx").addEventListener("click",()=>dlg.close());
+
+// --- coller un trajet depuis BlaBlaCar : départ, étapes, heure et passagers, lus dans le texte de la page ---
+const bbd=$("#bbd"),bbm=$("#bbm");
+function bbOpen(){bbm.textContent="";bbd.showModal();$("#bbq").focus()}
+$("#bbgo").addEventListener("click",bbOpen);
+$("#bbx").addEventListener("click",()=>bbd.close());
+$("#bbpaste").addEventListener("click",async()=>{try{$("#bbq").value=await navigator.clipboard.readText();bbm.textContent=""}catch{bbm.textContent="Colle le texte avec Ctrl+V, ou un appui long dans la case."}});
+$("#bbok").addEventListener("click",async()=>{
+  const R=readBlaBlaCar($("#bbq").value),ok=$("#bbok");
+  if(!R.o||!R.d){bbm.textContent=R.url?"Ce lien ne contient que le numéro du trajet. Ouvre-le, puis copie tout le texte de la page et colle-le ici.":"Je ne reconnais pas un trajet BlaBlaCar. Copie tout le texte de la page du trajet (Ctrl+A puis Ctrl+C).";return}
+  const fl=s=>s.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim(),got=new Map();
+  const find=async n=>{ // une ville connue, sinon la recherche de lieux habituelle
+    if(got.has(n))return got.get(n);let i=CITIES.find(c=>fl(c.n)===fl(n))?.i;
+    if(i===undefined){const L=await places(n),p=L.find(p=>p.town&&fl(p.n)===fl(n))||L.find(p=>p.town)||L[0];if(!p)throw new Error(n);i=addPlace(p)}
+    got.set(n,i);return i};
+  ok.disabled=true;bbm.textContent="Recherche des lieux…";
+  try{
+    const oi=await find(R.o),di=await find(R.d),S=[];for(const n of R.stops)S.push(await find(n));
+    const P=R.pas.map(p=>({...p}));for(const p of P){p.ai=p.a===R.o?null:await find(p.a);p.bi=p.b===R.d?null:await find(p.b)}
+    setFn("trajet");st.dep=oi;$("#kept").textContent="";fillCities();
+    openTrip(di,{still:true});
+    reset({stops:S.filter(i=>i!==oi&&i!==di).map(c=>({c,m:15})),pas:P.map(p=>({n:p.n,a:p.ai,b:p.bi,p:null,r:"ar"})),back:"same",bb:R.url||""});
+    AR=false;if(R.date&&R.date>=iso(TODAY))DD=R.date;if(R.time)st.hd=R.time;st.nb=1;$("#nb").value=1;LEG=0;
+    save();fillCities();changed(true);bbd.close();$("#bbq").value="";
+    const n=R.pas.length,ns=T.stops.length;
+    BBNOTE=(`Rempli depuis BlaBlaCar : ${R.date?day(R.date)+" ":""}${R.time?"à "+clock(hm(R.time))+", ":""}${ns?`${ns} étape${ns>1?"s":""}, `:""}${n?`${n} passager${n>1?"s":""} (${et(R.pas.map(p=>p.n))})`:"aucun passager pour l'instant"}. La part de chacun est calculée selon sa distance${R.price?` ; sur BlaBlaCar, une place sur tout le trajet coûte ${fC(R.price)}`:""} : corrige les prix dans Coûts si besoin.`);say(BBNOTE);
+    $("#res").scrollIntoView({behavior:"smooth"});
+  }catch(e){bbm.textContent=e.name==="Error"&&e.message?`Je ne trouve pas « ${e.message} ». Vérifie le texte, ou ajoute ce lieu à la main.`:"La recherche des lieux ne répond pas. Réessaie dans un instant."}
+  finally{ok.disabled=false}
+});
 
 $(".par").addEventListener("input",render);
 $("#ppl").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(!b)return;st.ppl.splice(+b.dataset.rm,1);WHO=0;renderPpl();moved()});

@@ -498,3 +498,11 @@ footer .fb img{flex:none;width:44px;height:44px}
 .cal[open]{z-index:80}.cal>div{z-index:80}
 .cal>div{background:color-mix(in srgb,var(--bg) 94%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}
 .cal>div{min-width:290px}.cal>div a,.cal>div button{white-space:nowrap}
+
+/* coller depuis BlaBlaCar */
+#bbd .bbh{margin:-4px 0 14px;color:var(--mut);font-size:15px;line-height:1.45}
+#bbd textarea{width:100%;min-height:150px;padding:14px 16px;border:0;border-radius:14px;background:var(--soft);color:var(--ink);font:inherit;font-size:15px;resize:vertical;box-shadow:inset 0 0 0 1px var(--gl-edge)}
+#bbd textarea:focus{outline:0;box-shadow:inset 0 0 0 2px var(--time),0 0 0 4px color-mix(in srgb,var(--time) 22%,transparent)}
+#bbm{min-height:1.4em;margin:10px 0 4px;font-size:15px;color:var(--acc)}
+#bbd .dlg{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}#bbd .dlg #bbx{margin-left:auto}#bbok:disabled{opacity:.6}
+.cta #bbgo{font-weight:600}
