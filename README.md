@@ -28,6 +28,7 @@ Elle s'ouvre sur http://localhost:8124. Un double-clic sur `index.html` ne suffi
 | Météo à 16 jours, heure par heure sur la route | en direct, gardée 1 h | Open-Meteo |
 | Recherche de lieux, position, fond de carte en France | en direct | IGN, Géoplateforme |
 | Recherche de lieux et fond de carte dans les pays voisins | en direct | Photon (komoot) et OpenStreetMap |
+| Hébergements à destination, seulement sur demande | en direct | OpenStreetMap, via Photon (komoot) |
 | Itinéraire vers un pays voisin | en direct, gardé 24 h | OpenStreetMap, moteur Valhalla hébergé par FOSSGIS |
 | Jours fériés étrangers | en direct, gardés 30 jours | Nager.Date |
 | Prix moyens des carburants par pays, franc suisse | préparés par script | Commission européenne, Banque centrale européenne |

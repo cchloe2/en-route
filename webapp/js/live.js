@@ -158,6 +158,25 @@ export async function sights(c) {
 }
 
 
+// --- hébergements autour d'un lieu : OpenStreetMap, via la recherche Photon (rapide, sans clé) ---
+const BEDS = [["hotel", "motel", "hostel"], ["guest_house", "chalet", "apartment", "alpine_hut"], ["camp_site", "caravan_site"]];
+export async function lodgings(c) {
+  const { v } = await remember(`dormir|${c.la.toFixed(3)},${c.lo.toFixed(3)}`, 7 * 864e5, async () => {
+    const get = (r, tags) => json(`${PHOTON}/reverse?` + new URLSearchParams([["lat", c.la], ["lon", c.lo], ["radius", r], ["limit", 40], ["lang", "fr"], ...tags.map(t => ["osm_tag", "tourism:" + t])]));
+    let L = [];
+    for (const r of [5, 20]) { // on élargit si le lieu est isolé
+      L = (await Promise.all(BEDS.map(t => get(r, t)))).flatMap(x => x.features || []);
+      if (L.length >= 8) break;
+    }
+    const seen = new Set();
+    return L.map(f => { const p = f.properties, [lo, la] = f.geometry.coordinates;
+      return { n: p.name, k: p.osm_value, la, lo, o: `https://www.openstreetmap.org/${{ N: "node", W: "way", R: "relation" }[p.osm_type]}/${p.osm_id}`,
+        a: [[p.housenumber, p.street].filter(Boolean).join(" "), p.city && p.city !== p.name ? p.city : ""].filter(Boolean).join(", ") } })
+      .filter(x => x.n && !seen.has(x.o) && seen.add(x.o));
+  });
+  return v;
+}
+
 // --- variantes d'itinéraire : moteur Valhalla sur OpenStreetMap, serveur public de FOSSGIS (une requête par seconde) ---
 const OSM = "https://valhalla1.openstreetmap.de/route", inFr = p => !p.cc || p.cc === "FR";
 let nextOsm = 0;

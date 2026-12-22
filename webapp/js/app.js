@@ -3,7 +3,7 @@ import {CITIES,BASE,TAGS,MOIS,DATA,ROUTES,PHOTOS,st,save,params,hav,addPlace,lab
   CONSO,isEV,energy,co2Car,PLUGS,loadPlugs,plugBox,chargeStops,variants,picked,pickRoute,forgetPicks,stepsOf,roadOf,loadVariants,CAL,loadCalendar,busy,rush,LV,CO2,options,wxScore,computeSolo,computeGrp,abroad,crossed,ferry,vignettes,vigE,frPrice} from "./core.js";
 import {PAYS,ZONES,NATIONAL,ccOf,around as lands} from "./pays.js";
 import {T,reset,points,legs,nights,direct,addStop,tour,others,timeAt,timeline,waited,riders} from "./trip.js";
-import {places,whereAmI,roadWeather,sights,holidaysIn} from "./live.js";
+import {places,whereAmI,roadWeather,sights,holidaysIn,lodgings} from "./live.js";
 import {RoadMap} from "./map.js";
 import {LOTS,loadLots,lotsNear,parkCost,refreshFree} from "./parking.js";
 import {dayOptions,pick as bestOf,weatherAt} from "./depart.js";
@@ -205,11 +205,14 @@ function pathHtml(o,d){ // départ, étapes, arrivée
 }
 function waysHtml(C){ // itinéraires au choix, partie par partie
   const Lg=legs(C.o,C.d);if(LEG>=Lg.length)LEG=0;const [a,b]=Lg[LEG],V=variants(a,b),on=picked(a,b);
-  const base=V[0]&&new Set(stepsOf(V[0]).map(g=>g.n)),row=V.map((v,i)=>{const r=roadOf(a,b,v),t=tollOf(r,C.P);return {v,r,t,c:energy(r.km,C.lp).cost+t,n:mainRoads(v,i?base:null)}}),fast=Math.min(...row.map(x=>x.r.h)),cheap=Math.min(...row.map(x=>x.c));
-  const item=x=>{const tag=[x.r.h===fast?"la plus rapide":"",x.c===cheap?"la moins chère":"",x.v.kind==="small"?"petites routes":""].filter(Boolean).join(", ");
-    return `<label><input type="radio" name="rt" value="${x.v.id}"${on===x.v.id?" checked":""}><span><b>Par ${x.n.length?et(x.n):"les routes locales"}</b><small>${fK(x.r.km)}, ${x.t<.01?"sans péage":`${fC(x.t)} de péage`}${tag?`. ${cap(tag)}`:""}</small></span><span class="px">${fT(x.r.h,true)}<small>${fC(x.c)}</small></span></label>`};
+  const base=V[0]&&new Set(stepsOf(V[0]).map(g=>g.n)),row=V.map((v,i)=>{const r=roadOf(a,b,v),t=tollOf(r,C.P);return {v,r,t,c:energy(r.km,C.lp).cost+t,n:mainRoads(v,i?base:null)}}),fast=Math.min(...row.map(x=>x.r.h)),cheap=Math.min(...row.map(x=>x.c)),kmax=Math.max(...row.map(x=>x.r.km));
+  const free=row.filter(x=>x.t<.01).sort((x,y)=>x.r.h-y.r.h)[0],Q=new Map; // choix rapides : la plus rapide, la moins chère, sans péage
+  for(const [x,t] of [[row.find(x=>x.r.h===fast),"la plus rapide"],[row.find(x=>x.c===cheap),"la moins chère"],[free,"sans péage"]])if(x)Q.set(x,[...(Q.get(x)||[]),t]);
+  const quick=Q.size>1?`<div class="wq" role="group" aria-label="Choix rapide de la route">${[...Q].map(([x,t])=>`<button type="button" data-rt="${x.v.id}" data-l="${LEG}" aria-pressed="${on===x.v.id}"><span>${cap(et(t))}</span><b>${fT(x.r.h,true)}</b><small>${fC(x.c)}${x.t<.01?", sans péage":`, dont ${fC(x.t)} de péage`}</small></button>`).join("")}</div>`:"";
+  const item=x=>{const paid=x.r.paid||0,dh=Math.round((x.r.h-fast)*60),dc=x.c-cheap,tg=[x.r.h===fast?["fast","La plus rapide"]:0,x.c===cheap?["cheap","La moins chère"]:0,x.t<.01?["free","Sans péage"]:["toll",`Péage ${fC(x.t)}`],x.v.kind==="small"?["slow","Petites routes"]:0].filter(Boolean);
+    return `<label class="way"><input type="radio" name="rt" value="${x.v.id}"${on===x.v.id?" checked":""}><span><span class="tg">${tg.map(([k,t])=>`<i class="${k}">${t}</i>`).join("")}</span><b>Par ${x.n.length?et(x.n):"les routes locales"}</b><span class="wb" style="--w:${Math.max(8,x.r.km/kmax*100)}%;--p:${Math.min(100,paid/x.r.km*100)}%" aria-hidden="true"></span><small>${fK(x.r.km)}${paid>1?`, dont ${fK(paid)} à péage`:", aucune portion payante"}</small></span><span class="px">${fT(x.r.h,true)}<small>${dh>=1?`+ ${mins(dh)}`:"&nbsp;"}</small>${fC(x.c)}<small>${dc>=.5?`+ ${fE(dc)}`:"&nbsp;"}</small></span></label>`};
   return `<section id="ways"><h3>Choisis ta route</h3>${Lg.length>1?`<div class="seg legs" role="group" aria-label="Partie du parcours">${Lg.map(([p,q],i)=>`<button type="button" data-leg="${i}" aria-selected="${i===LEG}">${esc(p.n)} → ${esc(q.n)}</button>`).join("")}</div>`:""}
-    ${row.length>1?`<div class="st">${row.map(item).join("")}</div><p class="note">${VDET==="load"?"Recherche d'autres routes… ":""}Prix d'un aller pour toute la voiture, ${isEV()?"recharge":"carburant"} et péages compris. ${abroad(a,b)?"Routes calculées sur OpenStreetMap, durées estimées sans trafic.":"La première ligne vient de l'IGN, les autres d'OpenStreetMap, avec des durées alignées sur celles de l'IGN."}</p>`
+    ${row.length>1?`${quick}<div class="st ways">${row.map(item).join("")}</div><p class="note">${VDET==="load"?"Recherche d'autres routes… ":""}Prix d'un aller pour toute la voiture, ${isEV()?"recharge":"carburant"} et péages compris. La barre montre la distance, en rouge la partie à péage. ${abroad(a,b)?"Routes calculées sur OpenStreetMap, durées estimées sans trafic.":"La première ligne vient de l'IGN, les autres d'OpenStreetMap, avec des durées alignées sur celles de l'IGN."}</p>`
     :`<p class="note">${VDET==="load"?"Recherche d'autres routes…":V.miss?`Les autres routes n'ont pas pu être chargées. <button type="button" class="lk" data-retry>Réessayer</button>`:"Pas d'autre route intéressante pour ce trajet."}</p>`}</section>`;
 }
 function billHtml(C){
@@ -323,6 +326,7 @@ async function fillBest(S,R,H,t0,dd,nt){
     const gain=cur&&!is?r5(cur.lost-b.lost):0,diff=cur&&!is&&cur.cost-b.cost<8;
     const rest=D.filter(x=>x!==O).map(bestOf).sort((x,y)=>x.date<y.date?-1:1);
     const bd=dd&&AR&&!N?addDays(dd,nt):null,B=bd?dayOptions(bd,{...tr,drive:R.h*60,pos:t=>t,total:R.h*60,end:VIEW.o},{back:true,from:nt?0:b.end+120}):[],bb=bestOf(B),bq=bb&&busy(bd),[r1,r2]=bq?rush(bq.wd,bq.bk>1):[];
+    const tb=$("#tbest");if(tb)tb.innerHTML=`<span>Départ conseillé</span><b>${cap(day(b.date,{weekday:"short",day:"numeric"}))}, ${clock(b.t0)}</b><small>${is?"c'est ton heure":r5(b.lost)<10?"route a priori fluide":`environ ${r5(b.lost)} min de trafic`}</small>`;
     el.innerHTML=`<h3>Meilleure heure de départ</h3>${dd?"":`<p class="note">Tu n'as pas choisi de date : voici le meilleur moment des 7 prochains jours.</p>`}<p class="facts"><b>${cap(day(b.date))} à ${clock(b.t0)}</b>, arrivée ${N?aN(esc(N.c.n))+" ":""}vers ${clock(b.end)} : ${why}.${gain>=10?` C'est environ ${gain} min de moins qu'à ${clock(t0)}.`:diff?` Ton départ à ${clock(t0)} convient aussi.`:""}</p>
       ${is?`<p class="note">C'est l'heure que tu as choisie.</p>`:`<div class="row noprint"><button type="button" class="go2" data-go2="${b.date}|${b.t0}">Partir à ${clock(b.t0)}</button></div>`}
       <div class="hrs noprint" role="group" aria-label="Temps perdu selon l'heure de départ, ${day(O[0].date)}">${O.filter(x=>x.t0%60===0).map(x=>`<button type="button" class="${tone(x)}" data-go2="${x.date}|${x.t0}" aria-pressed="${!!dd&&x.t0===Math.round(t0/60)*60}" aria-label="Partir à ${clock(x.t0)} : environ ${r5(x.lost)} min de trafic, arrivée vers ${clock(x.end)}" title="Arrivée vers ${clock(x.end)}"><em>${r5(x.lost)?"+"+r5(x.lost):"0"}</em><i style="height:${Math.max(6,x.lost/top*64).toFixed(0)}px"></i><span>${x.t0/60} h</span></button>`).join("")}</div>
@@ -354,6 +358,49 @@ function roadbook(C,H,t0,end){ // feuille de route : routes, étapes, recharges,
   return `<ol class="road">${L.map(x=>`<li class="${x.c}"><time>${clock(x.at??t0+x.t*60+waited(H,x.k+(x.z===1?.02:0)))}</time><div>${x.h}</div></li>`).join("")}</ol>`;
 }
 
+// --- fiche en onglets : un résumé, puis une partie à la fois ---
+const PL={sum:"Résumé",dep:"Départ",route:"Route",cout:"Coûts",place:"Sur place"};
+let PANE="sum";
+function panes(PN){const K=Object.keys(PN).filter(k=>PN[k]);if(!K.includes(PANE))PANE="sum";
+  return `<div class="ptabs noprint" role="tablist" aria-label="Parties de la fiche">${K.map(k=>`<button type="button" role="tab" id="pt-${k}" aria-controls="pn-${k}" data-pane="${k}" aria-selected="${k===PANE}" tabindex="${k===PANE?0:-1}">${PL[k]}</button>`).join("")}</div>`
+    +K.map((k,i)=>`<div class="pn" id="pn-${k}" role="tabpanel" aria-labelledby="pt-${k}"${k===PANE?"":" hidden"}>${PN[k]}${K[i+1]?`<div class="nextp noprint"><button type="button" data-pane="${K[i+1]}">Ensuite : ${PL[K[i+1]].toLowerCase()} →</button></div>`:""}</div>`).join("");
+}
+function showPane(k,focus){
+  PANE=k;$$("#trip .ptabs button").forEach(b=>{const on=b.dataset.pane===k;b.setAttribute("aria-selected",on);b.tabIndex=on?0:-1});$$("#trip .pn").forEach(p=>p.hidden=p.id!=="pn-"+k);
+  const bar=$("#trip .ptabs"),pn=$("#pn-"+k);
+  if(bar&&pn){const want=(parseFloat(getComputedStyle(bar).top)||0)+bar.offsetHeight+12,y=pn.getBoundingClientRect().top;if(y<want)scrollBy({top:y-want,behavior:"instant"})}
+  if(focus)$("#pt-"+k)?.focus({preventScroll:true});
+}
+const tilesHtml=L=>`<div class="sum2">${L.filter(Boolean).map(([p,lb,v,x,id])=>`<${p?`button type="button" data-pane="${p}"`:"div"}${id?` id="${id}"`:""}><span>${lb}</span><b>${v}</b><small>${x}</small></${p?"button":"div"}>`).join("")}</div>`;
+const wTile=(w,p)=>[p,"Météo sur place",`${Math.round(w.T)} °C`,w.F?`${sky(w.F.code)}, pluie ${Math.round(w.F.p)} %`:`${Math.round(w.R)} jours de pluie en ${MOIS[st.mo]}`];
+const frTile=C=>{const L=abroadIn(C,C.S),v=C.VG.reduce((s,x)=>s+x.e,0);return L.length?["route",L.length>1?"Passer les frontières":"Passer la frontière",v?fC(v):"Formalités",v?`vignette, ${esc(et(L.map(c=>PAYS[c].n)))}`:esc(et(L.map(c=>PAYS[c].n)))]:0};
+const bedTile=d=>{const h=HEB&&HEB.i===d.i&&HEB.L;return ["place","Où dormir",h?`${h.length} adresse${h.length>1?"s":""}`:"À la demande",h?"hôtels, gîtes, campings":"hôtels, gîtes, campings"]};
+
+// --- hébergements : seulement si on les demande (OpenStreetMap) ---
+const HK={hotel:"Hôtel",motel:"Motel",guest_house:"Chambre d'hôtes",hostel:"Auberge de jeunesse",camp_site:"Camping",caravan_site:"Aire de camping-cars",chalet:"Gîte ou chalet",apartment:"Location meublée",alpine_hut:"Refuge"};
+const HG={hotel:["hotel","motel"],chb:["guest_house"],gite:["chalet","apartment","alpine_hut"],camp:["camp_site","caravan_site"],jeun:["hostel"]},HGL={all:"Tous",hotel:"Hôtels",chb:"Chambres d'hôtes",gite:"Gîtes et locations",camp:"Campings",jeun:"Auberges de jeunesse"};
+let HEB=null; // {i: destination, st: load|ok|err, L, f: filtre, n: nombre affiché, on: adresse montrée sur la carte}
+function hebHtml(d,nb,dd,nt){
+  const at=d.own?"près de ton arrivée":aN(esc(d.n)),h=`<h3>Où dormir ${at}</h3>`,ci=dd||null,co=ci&&addDays(ci,Math.max(1,nt)),n=Math.max(1,nb);
+  const bq=new URLSearchParams({ss:d.n,group_adults:n,no_rooms:1,...(ci?{checkin:ci,checkout:co}:{})}),aq=new URLSearchParams({adults:n,...(ci?{checkin:ci,checkout:co}:{})});
+  const book=`<div class="nav noprint"><a target="_blank" rel="noopener" href="https://www.booking.com/searchresults.fr.html?${esc(bq)}">Prix et disponibilités sur Booking</a><a target="_blank" rel="noopener" href="https://www.airbnb.fr/s/${encodeURIComponent(d.n)}/homes?${esc(aq)}">Sur Airbnb</a></div>`;
+  if(!HEB||HEB.i!==d.i)return `<section id="heb">${h}<p class="facts">Hôtels, chambres d'hôtes, gîtes, campings : je peux te montrer ce qui existe ${d.own?"autour de ton arrivée":`autour ${deN(esc(d.n))}`}.</p><div class="row noprint"><button type="button" class="go2" data-do="heb">Proposer des hébergements</button></div><p class="note">Rien n'est cherché tant que tu ne le demandes pas.</p></section>`;
+  if(HEB.st==="load")return `<section id="heb">${h}<p class="load">Recherche des hébergements…</p></section>`;
+  if(HEB.st==="err")return `<section id="heb">${h}<p class="note">La recherche n'a pas abouti. <button type="button" class="lk" data-do="heb">Réessayer</button></p>${book}</section>`;
+  const L=HEB.L,G=Object.keys(HG).filter(g=>L.some(x=>HG[g].includes(x.k))),f=G.includes(HEB.f)?HEB.f:"all",M=f==="all"?L:L.filter(x=>HG[f].includes(x.k)),V=M.slice(0,HEB.n);
+  const seg=G.length>1?`<div class="hf" role="group" aria-label="Type d'hébergement">${["all",...G].map(g=>`<button type="button" data-hf="${g}" aria-pressed="${g===f}">${HGL[g]}${g==="all"?"":` (${L.filter(x=>HG[g].includes(x.k)).length})`}</button>`).join("")}</div>`:"";
+  const one=x=>{const j=L.indexOf(x),u=x.o,dist=x.km<1?Math.max(50,Math.round(x.km*20)*50)+" m":fK(x.km);
+    return `<li${HEB.on===j?' class="on"':""}><span><b><a target="_blank" rel="noopener" href="${esc(u)}" title="Fiche OpenStreetMap : site web et téléphone quand ils sont connus">${esc(x.n)}</a></b><small>${HK[x.k]||"Hébergement"}, à ${dist} ${d.own?"de l'arrivée":"du centre"}</small>${x.a?`<small>${esc(x.a)}</small>`:""}</span><span class="px"><button type="button" class="lk" data-hm="${j}" aria-label="Voir ${esc(x.n)} sur la carte">Carte</button></span></li>`};
+  return `<section id="heb">${h}${L.length?`${seg}<ul class="chg lodge">${V.map(one).join("")}</ul>${M.length>V.length?`<div class="row noprint"><button type="button" class="lk" data-do="hebmore">Voir ${Math.min(20,M.length-V.length)} de plus (${M.length-V.length} en tout)</button></div>`:""}`:`<p class="facts">Aucun hébergement connu dans OpenStreetMap ${d.own?"autour de ton arrivée":`autour ${deN(esc(d.n))}`}.</p>`}
+    ${book}<p class="note">Adresses tirées d'OpenStreetMap, sans prix ni disponibilités. Clique sur un nom pour voir son site ou son téléphone quand ils sont connus. Ton budget compte ${fE(st.hp)} la nuit, réglable dans Coûts.</p></section>`;
+}
+async function findBeds(d){
+  HEB={i:d.i,st:"load",f:"all",n:10};renderTrip();
+  try{const L=await lodgings(d);if(trip!==d.i)return;HEB={...HEB,st:"ok",L:L.map(x=>({...x,km:hav(d,x)})).sort((a,b)=>a.km-b.km).slice(0,200)}}
+  catch{if(trip!==d.i)return;HEB={...HEB,st:"err"}}
+  renderTrip();($("#heb .lodge a, #heb [data-hm]")||$("#heb button"))?.focus({preventScroll:true});
+}
+
 function renderTrip(){
   if(st.fn==="trajet")read();formDate();
   const d=CITIES[trip];if(WHO>=st.ppl.length)WHO=0;
@@ -377,9 +424,11 @@ function renderTrip(){
   const path=solo?pathHtml(o,d):"",bud=budgetHtml(C,nt),see=`<section id="see" hidden></section>`;
   let body="";
   if(TM==="train"){const t=opt.train,v=t.via.length;
-    body=`<section><p class="facts"><b>${fT(t.h,t.real)}</b> ${t.real&&!v?"avec le train le plus rapide de la journée, correspondances comprises":"porte à porte estimé"}${P.length>2?", sans compter le temps passé aux étapes":""}${v?`, dont un bout de route : ${esc(t.via.join(", "))}`:""}. ${meteo}</p><div class="opts">${arSeg}</div></section>${path}
-    <section><h3>Coût du trajet</h3><table class="bill"><tr><td>Billet <small>fourchette estimée par personne, selon la date d'achat</small></td><td>${Math.round(t.lo)} à ${Math.round(t.hi)} €</td></tr><tr><td>En voiture, pour comparer <small>${nb>1?`par personne, à ${nb}`:"ce que tu paierais"}</small></td><td>${fC(per)}</td></tr></table></section>${frontHtml(C,dd,nt,false)}${bud}${see}${co}
-    <section class="nav noprint"><a target="_blank" rel="noopener" href="https://www.sncf-connect.com/">Voir les vrais billets sur SNCF Connect</a></section>`;
+    const fr=frontHtml(C,dd,nt,false);
+    body=panes({sum:`<section><p class="facts"><b>${fT(t.h,t.real)}</b> ${t.real&&!v?"avec le train le plus rapide de la journée, correspondances comprises":"porte à porte estimé"}${P.length>2?", sans compter le temps passé aux étapes":""}${v?`, dont un bout de route : ${esc(t.via.join(", "))}`:""}. ${meteo}</p><div class="opts">${arSeg}</div></section>`+tilesHtml([["cout","Billet",`${Math.round(t.lo)} à ${fE(t.hi)}`,"par personne, estimation"],wTile(w,null),fr&&frTile(C),bedTile(d)]),
+      route:path+fr+`<section class="nav noprint"><a target="_blank" rel="noopener" href="https://www.sncf-connect.com/">Voir les vrais billets sur SNCF Connect</a></section>`,
+      cout:`<section><h3>Coût du trajet</h3><table class="bill"><tr><td>Billet <small>fourchette estimée par personne, selon la date d'achat</small></td><td>${Math.round(t.lo)} à ${Math.round(t.hi)} €</td></tr><tr><td>En voiture, pour comparer <small>${nb>1?`par personne, à ${nb}`:"ce que tu paierais"}</small></td><td>${fC(per)}</td></tr></table></section>`+bud+co,
+      place:see+hebHtml(d,nb,dd,nt)});
   }else{
     const nS=H.filter(h=>h.min).length;
     const inf=`<section><p class="facts"><b>${fK(R.km)}</b>${R.known?`${R.paid<1?", sans péage":`, dont <b>${fK(R.paid)}</b> à péage`}. ${fT(R.h,true)} de conduite sans trafic${nS?`, plus ${nS} arrêt${nS>1?"s":""} (${mins(Math.round(wait))})`:""}.`:" environ, distance et durée estimées."} Arrivée vers <b>${when(end)}</b>. ${meteo}</p><div class="opts"><div class="f"><label for="dd">Je pars le</label><input type="date" id="dd" min="${iso(TODAY)}" value="${dd||""}"></div><div class="f"><label for="hd">À</label><input type="time" id="hd" value="${st.hd}"></div>${arSeg}</div></section>`;
@@ -393,17 +442,28 @@ function renderTrip(){
     const load=`<p class="load">${DET==="err"?`L'itinéraire détaillé n'a pas pu être chargé. <button type="button" class="lk" data-retry>Réessayer</button>`:"Calcul de l'itinéraire…"}</p>`;
     const N=S.length?near(S,P).slice(0,3):[];
     const halt=N.length?`<section class="noprint"><h3>À voir en chemin</h3><div class="halt">${N.map(x=>`<div><button type="button" data-go="${x.c.i}">${photo(x.c)}<b>${esc(x.c.n)}</b><small>à ${fT(timeAt(S,x.k),true)} de route</small></button>${solo?`<button type="button" class="lk" data-add="${x.c.i}" aria-label="Ajouter ${esc(x.c.n)} en étape">Ajouter en étape</button>`:""}</div>`).join("")}</div></section>`:"";
-    body=inf+(S.length?`<section id="best"></section>`:"")+path+(S.length?waysHtml(C):"")+bill+frontHtml(C,dd,nt,true)+(cov||!solo?"":ridersHtml(C))+plein+(isEV()&&!cov&&S.length?plugsHtml():"")+(cov?"":parkHtml(C))+busyHtml(dd,t0,nt)+(S.length?`<section id="sky"></section>`:"")+`<section><h3>Feuille de route</h3>${S.length?roadbook(C,H,t0,end):load}</section>`+halt+bud+see+co+nav;
+    const pk=cov?"":parkHtml(C),fr=frontHtml(C,dd,nt,true),nV=variants(...legs(o,d)[0]).length,pc=NEAR&&PARKS[NEAR.c.i],lot=pc!==undefined&&pc!==null&&NEAR?LOTS.p[pc]:null,le=lot?parkCost(lot,stayAt(NEAR.c)):null;
+    const tiles=tilesHtml([S.length?["dep","Départ conseillé","…","calcul en cours","tbest"]:["dep","Départ",clock(t0),"calcul de la route…"],
+      ["cout",cov?"Ta place":"Coût du trajet",cov?fE(opt.cov.cost):fE(per),cov?"en covoiturage, estimation":`${nb>1||A.L.length?"par personne, ":""}${AR?"aller-retour":"aller simple"}`],
+      ["route","Route",R.known?fK(R.km):"…",R.known?`${R.all.toll<.01?"sans péage":`péages ${fE(R.all.toll)}`}${nV>1?`, ${nV} routes au choix`:""}`:"calcul en cours"],
+      wTile(w,S.length?"dep":null),
+      cov||(!lot&&!NEAR?.L.length&&d.cc!=="FR")?0:["place","Parking",lot?(le===0?"Gratuit":le==null?"Choisi":fE(le)):NEAR?.L.length?`${NEAR.L.length} parking${NEAR.L.length>1?"s":""}`:"–",lot?esc(lot[0]):NEAR?.L.length?(NEAR.priced?"prix connus, à choisir":"près de l'arrivée"):d.cc==="FR"?"aucun connu":"France seulement"],
+      fr&&frTile(C),bedTile(d)]);
+    body=panes({sum:inf+tiles,
+      dep:(S.length?`<section id="best"></section>`:"")+busyHtml(dd,t0,nt)+(S.length?`<section id="sky"></section>`:""),
+      route:path+(S.length?waysHtml(C):"")+fr+`<section><h3>Feuille de route</h3>${S.length?roadbook(C,H,t0,end):load}</section>`+halt+nav,
+      cout:bill+(cov||!solo?"":ridersHtml(C))+plein+(isEV()&&!cov&&S.length?plugsHtml():"")+bud+co,
+      place:pk+see+hebHtml(d,nb,dd,nt)});
   }
   const isFav=favAt(o,d)>=0;
   const acts=`<div class="acts noprint"><button type="button" data-do="fav" aria-pressed="${isFav}">${isFav?"Enregistré":"Enregistrer pour plus tard"}</button><button type="button" data-do="share">Partager</button><button type="button" data-do="print">Imprimer</button><span id="said" role="status"></span></div>`;
-  const sk=[o.i,d.i,dd,st.hd,S.length,H.map(h=>h.min)].join("|"),old=$("#sky"),kept=old?.dataset.k===sk?old.innerHTML:"",was=$("#best")?.innerHTML||"",openF=$(".fees")?.open; // la météo déjà affichée reste en place si rien n'a bougé
+  const sk=[o.i,d.i,dd,st.hd,S.length,H.map(h=>h.min)].join("|"),old=$("#sky"),kept=old?.dataset.k===sk?old.innerHTML:"",was=$("#best")?.innerHTML||"",tbw=$("#tbest")?.innerHTML||"",openF=$(".fees")?.open; // la météo déjà affichée reste en place si rien n'a bougé
   $("#trip").innerHTML=tabs0+tabs+acts+body;
   const V=TM==="train"?[]:legs(o,d).flatMap(([a,b],i)=>variants(a,b).filter(v=>v.id!==picked(a,b)).map(v=>({id:v.id,leg:i,S:stepsOf(v),h:roadOf(a,b,v).h})));
-  VIEW={o,d,P,S:TM==="train"?[]:S,W:TM==="car"?W:[],V,E:TM==="car"&&PLAN?PLAN.out:[],see:VIEW&&VIEW.d===d?VIEW.see:null};
+  VIEW={o,d,P,S:TM==="train"?[]:S,W:TM==="car"?W:[],V,E:TM==="car"&&PLAN?PLAN.out:[],see:VIEW&&VIEW.d===d?VIEW.see:null,heb:HEB&&HEB.i===d.i&&HEB.L||null};
   drawMap();fillSights(d);
   if(TM!=="train"&&S.length){const el=$("#sky");el.dataset.k=sk;if(kept)el.innerHTML=kept;else fillSky(S,R,H,t0,dd);
-    if(was&&BTRIP===o.i+"|"+d.i)$("#best").innerHTML=was;BTRIP=o.i+"|"+d.i;fillBest(S,R,H,t0,dd,nt)}
+    if(was&&BTRIP===o.i+"|"+d.i){$("#best").innerHTML=was;if(tbw&&$("#tbest"))$("#tbest").innerHTML=tbw}BTRIP=o.i+"|"+d.i;fillBest(S,R,H,t0,dd,nt)}
   if(openF&&$(".fees"))$(".fees").open=true;fillFree();
 }
 // météo heure par heure, là où la voiture se trouvera
@@ -456,6 +516,7 @@ function changed(refetch){ // étapes ou passagers modifiés : l'adresse et le t
   sync();history.replaceState(null,"",tripUrl());renderTrip();lead();if(refetch)fetchRoute();
 }
 function openTrip(i,o={}){
+  if(trip!==i)PANE="sum";
   trip=i;PLEIN="moy";PARKS={};PKAT=null;PKM={};ONKEY=null;LEG=0;forgetPicks();if(!o.keep){TM="car";WHO=0;AR=true}
   if(!o.same){const f=st.tab==="solo"?st.fav[favAt(who(),CITIES[i])]:null;if(f)load(f);else reset()}
   fillCities();render();fetchRoute();
@@ -532,6 +593,7 @@ function layTrip(M){ // étiquettes : départ, étapes, arrivée, autres routes,
   if(M.z>=9.6&&isEV()&&PLUGS&&TM==="car"){const b=M.bounds();plugBox(b.s,b.w,b.n,b.e).filter(j=>!E.some(c=>c.j===j)).map(j=>PLUGS.S[j]).sort((x,y)=>y[4]-x[4]).slice(0,60).forEach(s=>plug(s,false))}
   const k=2**M.z*256/4e4*1.4; // pixels par kilomètre, environ
   for(const g of S.filter(g=>g.n&&g.km*k>60).sort((a,b)=>b.km-a.km).slice(0,9))for(const f of [.5,.35,.65]){const [x,y]=M.px(g.p[Math.floor((g.p.length-1)*f)]);if(put(x,y,g.n.length*8+16,22)){h+=shield(g.n).replace("<span",`<span style="${pos(x,y)}"`);break}}
+  if(M.z>=12&&VIEW.heb)VIEW.heb.forEach((x,j)=>{const [a,b]=M.px(x),on=HEB?.on===j;if(put(a,b-23,26,30)||on)h+=`<span class="pump lodge${on?" on":""}" style="${pos(a,b)}" title="${esc(x.n)}, ${HK[x.k]||"hébergement"}">H</span>`});
   if(M.z>=11)for(const x of VIEW.see||[]){const [a,b]=M.px(x);if(put(a,b,20,20))h+=`<a class="spot" target="_blank" rel="noopener" href="${esc(wiki(x.t))}" style="${pos(a,b)}" aria-label="${esc(x.t)}" title="${esc(x.t)}"></a>`}
   M.marks.innerHTML=h;
 }
@@ -546,6 +608,8 @@ async function act(k){
   if(k==="gpx")return gpx();
   if(k==="pkmap"){if(NEAR&&TMAP){TMAP.moved=true;TMAP.fit([NEAR.c,...NEAR.L.map(x=>({la:x.p[1],lo:x.p[2]}))],false,15.5);$("#tmap").scrollIntoView({block:"center",behavior:"smooth"})}return}
   if(k==="stop")return finder({id:"stop",dataset:{}});
+  if(k==="heb")return findBeds(d);
+  if(k==="hebmore"){HEB.n+=20;renderTrip();$("#heb [data-do=hebmore]")?.focus({preventScroll:true});return}
   if(k==="pas"){T.pas.push({n:"",a:null,b:null,p:null,r:"ar"});changed();$("#pn"+(T.pas.length-1))?.focus({preventScroll:true});return}
   if(k==="fav"){
     const i=favAt(o,d);if(i>=0)st.fav.splice(i,1);else st.fav.push(favOf());
@@ -558,7 +622,7 @@ async function act(k){
 const take=(leg,id)=>{const L=legs(who(),CITIES[trip])[leg];if(!L)return;LEG=leg;pickRoute(...L,id);PLEIN="moy";renderTrip();lead()};
 function stepIn(i){ // ajoute un lieu comme étape
   if(!addStop(i,who(),CITIES[trip])){say(T.stops.length>=8?"8 étapes au maximum.":"Ce lieu est déjà sur ton parcours.");return}
-  LEG=0;fillCities();changed(true);$(".path")?.scrollIntoView({block:"center",behavior:"smooth"});
+  LEG=0;PANE="route";fillCities();changed(true);$(".path")?.scrollIntoView({block:"center",behavior:"smooth"});
 }
 const setPark=j=>{const c=NEAR?.c;if(!c)return;if(j===null||PARKS[c.i]===j)delete PARKS[c.i];else PARKS[c.i]=j;renderTrip()};
 $("#res").addEventListener("click",e=>{
@@ -568,6 +632,9 @@ $("#res").addEventListener("click",e=>{
   else if(D.open)openTrip(+D.open);
   else if(D.go)openTrip(+D.go);
   else if(trip===null)return;
+  else if(D.pane)showPane(D.pane,!b.closest(".ptabs"));
+  else if(D.hf){HEB.f=D.hf;HEB.n=10;HEB.on=null;renderTrip();$(`[data-hf="${D.hf}"]`)?.focus({preventScroll:true})}
+  else if(D.hm){const x=HEB?.L?.[+D.hm];if(x&&TMAP){HEB.on=+D.hm;VIEW.heb=HEB.L;TMAP.moved=true;TMAP.fit([x],false,16);$$("#heb li").forEach(l=>l.classList.toggle("on",l.contains(b)));if(matchMedia("(min-width:761px)").matches)$("#tmap")?.scrollIntoView({block:"nearest",behavior:"smooth"})}}
   else if(D.do)act(D.do);
   else if("retry" in D)fetchRoute();
   else if(D.add)stepIn(+D.add);
@@ -586,6 +653,10 @@ $("#res").addEventListener("click",e=>{
   else if(D.ar){AR=D.ar==="1";sync();renderTrip();lead();if(AR&&direct(2))fetchRoute()}
   else if(D.who){WHO=+D.who;PLEIN="moy";history.replaceState(null,"",tripUrl());render();fetchRoute()}
   else if(D.pl){PLEIN=PLEIN===D.pl?"moy":D.pl;renderTrip()}
+});
+$("#res").addEventListener("keydown",e=>{ // onglets de la fiche : flèches, début, fin
+  const b=e.target.closest(".ptabs button");if(!b||!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();
+  const L=$$("#trip .ptabs button"),i=L.indexOf(b),j=e.key==="Home"?0:e.key==="End"?L.length-1:(i+(e.key==="ArrowRight"?1:-1)+L.length)%L.length;showPane(L[j].dataset.pane,true);
 });
 $("#res").addEventListener("change",e=>{
   const t=e.target,D=t.dataset,back=()=>$("#"+t.id)?.focus({preventScroll:true});
