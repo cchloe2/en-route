@@ -438,7 +438,7 @@ function renderTrip(){
     if(k!==ONKEY){ONKEY=k;ON=k&&!isEV()?along(R.S):[];PLAN=k&&isEV()&&PLUGS?chargeStops(R.S,R.km):null}}
   const C=count(),{nb,n,R,S,W,E,tot,A,opt,per}=C;if(!opt[TM])TM="car";
   const cov=TM==="cov",P=points(o,d),f1=st.hd.split(":"),t0=+f1[0]*60+ +f1[1],dd=depDay(),nt=st.nt+nights();
-  const H=timeline(S,R,t0,ON.filter(q=>q.s[4]&&q.side>=0&&q.k>10),PLAN),end=t0+R.h*60+waited(H,1e9),wait=H.reduce((s,h)=>s+h.min,0);
+  const H=timeline(S,R,t0,ON.filter(q=>q.s[4]&&q.side>=0&&q.k>10),PLAN),end=t0+R.h*60+waited(H,1e9),wait=H.reduce((s,h)=>s+h.min,0);LASTH=[trip,(end-t0)/60];
   const when=m=>{const k=Math.floor(m/1440);return clock(m)+(!k?"":dd?`, ${day(addDays(dd,k),{weekday:"long",day:"numeric"})}`:k===1?", le lendemain":`, ${k} jours plus tard`)};
   const tabs=`<div class="tm" role="tablist" aria-label="Moyen de transport">${["car","train","cov"].map(m=>{const x=opt[m];return `<button type="button" role="tab" data-m="${m}" aria-selected="${TM===m}"${x?"":" disabled"}><span>${MODE[m]}</span><b>${x?fT(x.h+(m==="car"&&PLAN?PLAN.out.reduce((s,c)=>s+c.min,0)/60:0),x.real):"–"}</b><span>${x?(m==="train"?`${Math.round(x.lo)} à ${fE(x.hi)}`:fE(x.cost)+(nb>1?" par pers.":"")):m==="cov"?"trajet trop court":abroad(o,d)?"horaires inconnus":"pas de train"}</span></button>`}).join("")}</div>`;
   const arSeg=`<div class="seg" role="group" aria-label="Type de trajet"><button type="button" data-ar="1" aria-selected="${AR}">Aller-retour</button><button type="button" data-ar="0" aria-selected="${!AR}">Aller simple</button></div>`;
@@ -525,14 +525,15 @@ async function fetchRoute(){ // charge le tracé de chaque partie, et en même t
     for(const [a,b] of [...legs(o,d),...(AR&&direct(2)?[[d,o]]:[])]){let asked=a===d;
       await loadRoute(a,b,s=>{if(!ok())return;part=part||s==="partial";DET=part?"partial":s;if(!asked){asked=true;more(a,b)}draw()},c.signal)}
   }catch(e){if(ok()&&!tour(o,d,params(),1).S.length)DET="err"}
-  await queue;if(ok()){VDET="ok";draw()}
+  await queue;if(ok()){VDET="ok";draw();refreshSnap()}
 }
 const place=c=>c.own?`${c.lb}@${c.la},${c.lo}`:c.n;
 const tripUrl=()=>{const q=new URLSearchParams({de:place(who()),vers:place(CITIES[trip])});if(st.tab==="solo")for(const s of T.stops)q.append("par",place(CITIES[s.c])+(s.m===30?"":`~${s.m}`));return "#"+q};
-const favAt=(o,d)=>st.fav.findIndex(f=>f.a.lb===label(o)&&f.b.lb===label(d));
+const done=f=>!f.hab&&!!f.dt&&f.dt<iso(TODAY); // trajet passé : gardé tel quel dans l'historique
+const favAt=(o,d)=>st.fav.findIndex(f=>!done(f)&&f.a.lb===label(o)&&f.b.lb===label(d));
 const pack=c=>({n:c.n,lb:label(c),la:c.la,lo:c.lo,cc:c.cc});
 const habOf=()=>trip!==null&&!!st.fav[favAt(who(),CITIES[trip])]?.hab; // trajet habituel : refait souvent, sans date fixe
-const favOf=()=>({a:pack(who()),b:pack(CITIES[trip]),s:T.stops.map(s=>({...pack(CITIES[s.c]),m:s.m})),p:T.pas.map(p=>({...p,a:p.a===null?null:label(CITIES[p.a]),b:p.b===null?null:label(CITIES[p.b])})),r:T.back,tm:TM!=="car"?TM:undefined,rt:picksOf(),dt:habOf()?null:depDay(),hd:st.hd,hab:habOf()||undefined,ar:AR,nb:st.nb,h:bedOf(CITIES[trip]),hp:bedOf(CITIES[trip])?st.hp:undefined});
+const favOf=()=>({a:pack(who()),b:pack(CITIES[trip]),s:T.stops.map(s=>({...pack(CITIES[s.c]),m:s.m})),p:T.pas.map(p=>({...p,a:p.a===null?null:label(CITIES[p.a]),b:p.b===null?null:label(CITIES[p.b])})),r:T.back,tm:TM!=="car"?TM:undefined,rt:PEND.length?st.fav[favAt(who(),CITIES[trip])]?.rt:picksOf(),c:costSnap(),id:st.fav[favAt(who(),CITIES[trip])]?.id||Math.random().toString(36).slice(2,10),dt:habOf()?null:depDay(),hd:st.hd,hab:habOf()||undefined,ar:AR,nb:st.nb,h:bedOf(CITIES[trip]),hp:bedOf(CITIES[trip])?st.hp:undefined});
 function load(f){ // remet les étapes et les passagers d'un trajet enregistré
   const s=(f.s||[]).map(x=>({c:addPlace(x),m:x.m})),at=l=>l===null?null:s.find(x=>label(CITIES[x.c])===l)?.c??null;
   reset({stops:s,pas:(f.p||[]).map(p=>({...p,a:at(p.a),b:at(p.b)})),back:f.r});PEND=f.rt||[];if(f.tm)TM=f.tm;
@@ -544,7 +545,7 @@ const ACC={open:false,st:"",at:0,msg:fromLogin?.err?"La connexion n'a pas abouti
 const keepFav=()=>{st.favAt=Date.now();save();if(session())push(st.fav).then(()=>{ACC.st="ok";ACC.at=Date.now();accUi()},e=>{ACC.st="err";ACC.msg=e.message;accUi()})};
 async function syncFavs(){
   const s=session();if(!s?.u)return;ACC.st="sync";accUi();
-  try{const R=await pull(),k=f=>f.a.lb+"|"+f.b.lb;
+  try{const R=await pull(),k=f=>f.id||f.a.lb+"|"+f.b.lb;
     if(st.favUser!==s.u.id){ // première connexion sur cet appareil : on réunit les trajets du compte et ceux de l'appareil
       const M=new Map((R?.L||[]).map(f=>[k(f),f]));for(const f of st.fav)if(!M.has(k(f)))M.set(k(f),f);
       st.fav=[...M.values()];st.favUser=s.u.id;st.favAt=Date.now();save();await push(st.fav);
@@ -592,6 +593,16 @@ function sync(){ // un trajet enregistré suit les changements de date, d'heure,
 // --- enregistrer le trajet : un bouton dans la fiche, et une barre en bas de l'écran tant que le trajet n'est pas gardé ---
 let DIRTY=false,PEND=[],SBT=0;
 const where=()=>session()?"sur ton compte":"sur cet appareil";
+let LASTH=null; // [trajet, durée en heures avec pauses et étapes], tirée de la feuille de route
+function costSnap(){ // ce que coûte le trajet, comme la fiche l'affiche : gardé avec le trajet enregistré, pour la liste et l'historique
+  if(trip===null)return undefined;const C=count(),{A,nb,opt,R,E}=C;if(!R.all.km)return undefined;
+  const car=TM==="car",cov=TM==="cov",pk=car?parked(C):[],pe=pk.reduce((t,x)=>t+x.e,0)/nb,tp=car?C.per:cov?opt.cov.cost:(opt.train.lo+opt.train.hi)/2,nt=st.nt+nights(),bed=nt*st.hp/(nb>1?2:1),food=(nt+1)*st.rp,r=v=>Math.round(v*100)/100;
+  return {tm:TM,nb,km:Math.round(R.all.km),h:r(car&&LASTH?.[0]===trip?LASTH[1]:opt[TM]?.h??R.h),fuel:r(car?E.cost:0),toll:r(car?R.all.toll:0),pas:r(car?A.sum:0),np:car?A.L.length:0,tp:r(tp),park:r(pe),bed:r(bed),food:r(food),sum:r(tp+pe+bed+food),real:!!R.known,at:Date.now()};
+}
+function refreshSnap(){ // à l'ouverture d'un trajet enregistré : les prix du jour remplacent les anciens
+  const i=trip!==null&&st.tab==="solo"?favAt(who(),CITIES[trip]):-1;if(i<0)return;const c=costSnap(),o=st.fav[i].c;
+  if(c&&(!o||Math.abs(o.sum-c.sum)>.5||Math.abs((o.h||0)-c.h)>.05||o.np!==c.np)){st.fav[i]={...st.fav[i],c};keepFav();favs()}
+}
 function saveTrip(){
   if(trip===null)return;const o=who(),d=CITIES[trip];if(o===d)return;
   if(st.fn!=="trajet"&&st.tab==="solo"){setFn("trajet");fillCities()}
@@ -618,7 +629,7 @@ function changed(refetch){ // étapes ou passagers modifiés : l'adresse et le t
 function openTrip(i,o={}){
   if(trip!==i)PANE="sum";DIRTY=false;PEND=[];
   trip=i;PLEIN="moy";PARKS={};PKAT=null;PKM={};ONKEY=null;LEG=0;forgetPicks();if(!o.keep){TM="car";WHO=0;AR=true}
-  if(!o.same){const f=st.tab==="solo"?st.fav[favAt(who(),CITIES[i])]:null;if(f)load(f);else reset()}
+  if(!o.same){const f=o.from||(st.tab==="solo"?st.fav[favAt(who(),CITIES[i])]:null);if(f)load(f);else reset()}
   fillCities();render();fetchRoute();
   if(!o.nav)history.pushState(null,"",tripUrl());
   loadForecast([CITIES[i]]).then(x=>{if(x&&trip===i)render()}).catch(()=>{});
@@ -649,26 +660,38 @@ const hm=t=>{const [h,m]=(t||"09:00").split(":");return +h*60+ +m};
 const coming=()=>st.fav.filter(f=>f.dt&&f.dt>=iso(TODAY)).sort((a,b)=>(a.dt+a.hd).localeCompare(b.dt+b.hd));
 function formDate(){ // la date, l'heure et le type de trajet sont aussi dans la fiche : les deux restent d'accord
   for(const [k,v] of [["jd",DD||""],["jh",st.hd],["jr",AR?"1":"0"]]){const e=$("#"+k);if(e!==document.activeElement&&e.value!==v)e.value=v}
-  $("#jd").min=iso(TODAY);const has=trip!==null&&st.fn==="trajet"&&favAt(who(),CITIES[trip])>=0;$("#keep").textContent=has?"Enregistré ✓":"Enregistrer le trajet";$("#keep").classList.toggle("on",has);
+  $("#jd").min=iso(TODAY);const has=trip!==null&&st.fn==="trajet"&&favAt(who(),CITIES[trip])>=0;$("#keep").textContent=has?"Enregistré":"Enregistrer le trajet";$("#keep").classList.toggle("on",has);
 }
 function favs(){
   const n=st.fav.length;$("#nfav").hidden=!n;$("#nfav").textContent=n>1?`${n} trajets enregistrés`:"1 trajet enregistré";
   $("#favs").hidden=st.fn!=="trajet";if(st.fn!=="trajet")return;
   accUi();$("#favn").textContent=n?(session()?"Enregistrés sur ton compte : tu les retrouves sur tous tes appareils.":"Gardés dans ce navigateur, sur cet appareil."):"Rien pour l'instant. Choisis un départ et une arrivée, puis « Enregistrer le trajet » : le trajet t'attendra ici.";
-  const now=iso(TODAY),key=f=>f.hab?"!":!f.dt?"1":f.dt>=now?"0"+f.dt+f.hd:"2"+f.dt;
-  $("#favl").innerHTML=st.fav.map((f,k)=>({f,k})).sort((x,y)=>key(x.f).localeCompare(key(y.f))).map(({f,k})=>{
-    const a=CITIES[addPlace(f.a)],b=CITIES[addPlace(f.b)],nb=f.nb||st.nb,x=options(a,b,{...params(),nb}).car,s=f.s||[],one=f.ar===false;
-    const left=f.dt?Math.round((new Date(f.dt+"T12:00")-TODAY)/864e5):null,q=f.dt&&left>=0&&CAL&&busy(f.dt),on=trip===b.i&&st.dep===a.i;
-    if(f.hab)return `<li class="hab${on?" on":""}"><div class="d"><b>Habituel</b><span>Quand tu veux</span></div>
-      <div class="t"><button type="button" class="lk" data-fav="${k}">${esc(a.n)} → ${esc(b.n)}</button><small>${s.length?`par ${esc(et(s.map(x=>x.n)))}, `:""}${one?"aller simple":"aller-retour"}, ${nb} voyageur${nb>1?"s":""}</small></div>
-      <div class="p"><b>${fT(x.h,x.real)}</b><small>environ ${fE(one?x.cost/2:x.cost)} par pers.</small><button type="button" class="now" data-now="${k}">Partir maintenant</button></div>
-      <button type="button" class="x" data-unfav="${k}" aria-label="Supprimer ${esc(a.n)} vers ${esc(b.n)}">✕</button></li>`;
-    const cal=f.dt&&left>=0?calOf(a,b,f.dt,f.hd,x.h,location.href.split("#")[0]+"#"+new URLSearchParams({de:place(a),vers:place(b)}),!one):null;if(cal)CALS[k]=cal;
-    const when=left===null?"Date à choisir":left<0?"Passé":left===0?"Aujourd'hui":left===1?"Demain":`Dans ${left} jours`;
-    return `<li class="${on?"on":""}${left<0&&left!==null?" old":""}"><div class="d">${f.dt?`<b>${day(f.dt,{weekday:"short",day:"numeric",month:"short"})}</b>`:""}<span>${when}${f.dt&&left>=0?`, ${clock(hm(f.hd))}`:""}</span></div>
-      <div class="t"><button type="button" class="lk" data-fav="${k}">${esc(a.n)} → ${esc(b.n)}</button><small>${s.length?`par ${esc(et(s.map(x=>x.n)))}, `:""}${one?"aller simple":"aller-retour"}, ${nb} voyageur${nb>1?"s":""}</small></div>
-      <div class="p"><b>${fT(x.h,x.real)}</b><small>${s.length?"sans les étapes, ":""}environ ${fE(one?x.cost/2:x.cost)} par pers.</small>${q&&q.go>1?`<small class="ko">route : jour ${LV[q.go]}</small>`:""}${cal?`<details class="cal"><summary>Ajouter à l'agenda</summary><div><a href="${esc(cal.g)}" target="_blank" rel="noopener">Google Agenda</a><button type="button" data-ics="${k}">iPhone, Outlook… (.ics)</button></div></details>`:""}</div>
-      <button type="button" class="x" data-unfav="${k}" aria-label="Supprimer ${esc(a.n)} vers ${esc(b.n)}">✕</button></li>`}).join("");
+  const up=[],past=[];st.fav.forEach((f,k)=>(done(f)?past:up).push({f,k}));
+  const key=f=>f.hab?"!":!f.dt?"1":"0"+f.dt+f.hd;up.sort((x,y)=>key(x.f).localeCompare(key(y.f)));past.sort((x,y)=>(y.f.dt+y.f.hd).localeCompare(x.f.dt+x.f.hd));
+  $("#favl").innerHTML=up.map(x=>favRow(x,false)).join("");
+  // historique : ce que tes trajets passés t'ont coûté, mois par mois
+  const M=new Map();for(const {f} of past)if(f.c){const m=f.dt.slice(0,7);M.set(m,(M.get(m)||0)+f.c.sum)}
+  const spent=[...M.values()].reduce((a,b)=>a+b,0),km=past.reduce((t,{f})=>t+(f.c?.km||0),0),soon=up.filter(({f})=>f.dt&&f.c).reduce((t,{f})=>t+f.c.sum,0);
+  const mo=m=>cap(new Date(m+"-15T12:00").toLocaleDateString("fr-FR",{month:"long",year:"numeric"}));
+  const chips=[soon?`<div><b>${fC(soon)}</b><small>prévus sur tes prochains trajets</small></div>`:"",past.length?`<div><b>${fC(spent)}</b><small>dépensés sur ${past.length} trajet${past.length>1?"s":""} passé${past.length>1?"s":""}${km?`, ${fK(km)}`:""}</small></div>`:"",...[...M].sort().reverse().slice(0,6).map(([m,v])=>`<div><b>${fC(v)}</b><small>${mo(m)}</small></div>`)].join("");
+  $("#hist").innerHTML=(chips?`<h3>Tes dépenses</h3><div class="spend">${chips}</div><p class="note">Ta part, par personne : transport, parking, hébergement et dépenses sur place, tels que calculés dans la fiche. Les prix du carburant et des péages sont ceux du jour où le trajet a été enregistré pour la dernière fois.</p>`:"")
+    +(past.length?`<h3>Tes trajets passés</h3><ul class="favl past">${past.map(x=>favRow(x,true)).join("")}</ul>`:"");
+}
+const costRows=(c,one)=>`<details class="cdet"><summary>Détail des coûts</summary><table class="bill">${c.tm==="car"?`<tr><td>Carburant</td><td>${fC(c.fuel)}</td></tr><tr><td>Péages</td><td>${fC(c.toll)}</td></tr>${c.pas?`<tr><td>Payé par ${c.np>1?`tes ${c.np} passagers`:"ton passager"} <small>covoiturage</small></td><td>− ${fC(c.pas)}</td></tr>`:""}<tr class="tot"><td>Transport${c.nb>1?` <small>ta part, à ${c.nb}</small>`:""}</td><td>${fC(c.tp)}</td></tr>`:`<tr class="tot"><td>${c.tm==="train"?"Train <small>estimation</small>":"Covoiturage <small>estimation</small>"}</td><td>${fC(c.tp)}</td></tr>`}${c.park?`<tr><td>Parking</td><td>${fC(c.park)}</td></tr>`:""}${c.bed?`<tr><td>Hébergement</td><td>${fC(c.bed)}</td></tr>`:""}${c.food?`<tr><td>Sur place</td><td>${fC(c.food)}</td></tr>`:""}<tr class="tot"><td>Total par personne</td><td>${fC(c.sum)}</td></tr></table><p class="note">${fK(c.km)}, ${one?"aller simple":"aller-retour"}. Calculé le ${new Date(c.at).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})}${c.real?"":", en partie estimé"}.</p></details>`;
+function favRow({f,k},old){
+  const a=CITIES[addPlace(f.a)],b=CITIES[addPlace(f.b)],nb=f.nb||st.nb,s=f.s||[],one=f.ar===false,c=f.c,x=c?null:options(a,b,{...params(),nb}).car;
+  const h=c?c.h:x.h,real=c?true:x.real,price=c?`${fC(c.sum)} par pers., tout compris`:`${s.length?"sans les étapes, ":""}environ ${fE(one?x.cost/2:x.cost)} par pers.`;
+  const left=f.dt?Math.round((new Date(f.dt+"T12:00")-TODAY)/864e5):null,q=f.dt&&left>=0&&CAL&&busy(f.dt),on=!old&&trip===b.i&&st.dep===a.i;
+  const what=`<div class="t"><button type="button" class="lk" data-fav="${k}">${esc(a.n)} → ${esc(b.n)}</button><small>${s.length?`par ${esc(et(s.map(x=>x.n)))}, `:""}${one?"aller simple":"aller-retour"}, ${nb} voyageur${nb>1?"s":""}${c?.np?`, ${c.np} passager${c.np>1?"s":""}`:""}</small></div>`;
+  const del=`<button type="button" class="x" data-unfav="${k}" aria-label="Supprimer ${esc(a.n)} vers ${esc(b.n)}">✕</button>`;
+  if(f.hab)return `<li class="hab${on?" on":""}"><div class="d"><b>Habituel</b><span>Quand tu veux</span></div>${what}
+    <div class="p"><b>${fT(h,real)}</b><small>${price}</small>${c?costRows(c,one):""}<button type="button" class="now" data-now="${k}">Partir maintenant</button></div>${del}</li>`;
+  if(old)return `<li class="was"><div class="d"><b>${day(f.dt,{weekday:"short",day:"numeric",month:"short"})}</b><span>${f.dt.slice(0,4)!==iso(TODAY).slice(0,4)?f.dt.slice(0,4)+", ":""}à ${clock(hm(f.hd))}</span></div>${what}
+    <div class="p"><b>${fT(h,real)}</b><small>${price}</small>${c?costRows(c,one):""}<button type="button" class="now redo" data-fav="${k}">Refaire ce trajet</button></div>${del}</li>`;
+  const cal=f.dt&&left>=0?calOf(a,b,f.dt,f.hd,h,location.href.split("#")[0]+"#"+new URLSearchParams({de:place(a),vers:place(b)}),!one):null;if(cal)CALS[k]=cal;
+  const when=left===null?"Date à choisir":left===0?"Aujourd'hui":left===1?"Demain":`Dans ${left} jours`;
+  return `<li class="${on?"on":""}"><div class="d">${f.dt?`<b>${day(f.dt,{weekday:"short",day:"numeric",month:"short"})}</b>`:""}<span>${when}${f.dt?`, ${clock(hm(f.hd))}`:""}</span></div>${what}
+    <div class="p"><b>${fT(h,real)}</b><small>${price}</small>${q&&q.go>1?`<small class="ko">route : jour ${LV[q.go]}</small>`:""}${c?costRows(c,one):""}${cal?`<details class="cal"><summary>Ajouter à l'agenda</summary><div><a href="${esc(cal.g)}" target="_blank" rel="noopener">Google Agenda</a><button type="button" data-ics="${k}">iPhone, Outlook… (.ics)</button></div></details>`:""}</div>${del}</li>`;
 }
 
 // --- carte routière interactive ---
@@ -809,7 +832,7 @@ $("#favs").addEventListener("click",e=>{
     const m=new Date().getHours()*60+new Date().getMinutes()+10,r=Math.ceil(m/5)*5;if(r<1440){DD=iso(TODAY);st.hd=String(Math.floor(r/60)).padStart(2,"0")+":"+String(r%60).padStart(2,"0")}else DD=addDays(iso(TODAY),1);save();render();return}
   if(!D||(D.fav===undefined&&D.unfav===undefined))return;
   if(D.unfav){st.fav.splice(+D.unfav,1);keepFav();trip===null?favs():render();return}
-  const f=st.fav[+D.fav];setFn("trajet");st.dep=addPlace(f.a);$("#kept").textContent="";fillCities();openTrip(addPlace(f.b));
+  const f=st.fav[+D.fav],old=done(f);setFn("trajet");st.dep=addPlace(f.a);$("#kept").textContent="";fillCities();openTrip(addPlace(f.b),old?{from:{...f,id:undefined}}:{});if(old){showPane("dep");DIRTY=true;saveBar();$("#sbt").textContent="Trajet repris : choisis la date, puis enregistre-le"}
 });
 
 function totem(){

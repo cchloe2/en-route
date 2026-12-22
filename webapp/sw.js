@@ -1,5 +1,5 @@
 // Application utilisable hors ligne : fichiers de l'app, photos, police et fonds de carte déjà vus.
-const APP = "app-v21", LOOK = "images-v1", KEEP = [APP, LOOK, "donnees-v1"], TILES = 500;
+const APP = "app-v22", LOOK = "images-v1", KEEP = [APP, LOOK, "donnees-v1"], TILES = 500;
 const SHELL = ["./", "css/app.css", "js/app.js", "js/core.js", "js/live.js", "js/map.js", "js/trip.js", "js/tolls.js", "js/parking.js", "js/depart.js", "js/pays.js", "js/compte.js", "js/config.js", "data/pays.json", "data/carburants_pays.json", "data/peages.json", "data/parkings.json", "data/donnees.json", "data/routes.json", "sources.html", "manifest.webmanifest", "icons/icone.svg", "icons/logo-anime.svg"];
 self.addEventListener("install", e => e.waitUntil(caches.open(APP).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => !KEEP.includes(n)).map(n => caches.delete(n)))).then(() => self.clients.claim())));
