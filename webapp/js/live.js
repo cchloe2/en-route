@@ -145,6 +145,28 @@ export async function roadWeather(pts, from, to) { // prévision heure par heure
   return many(v).map(r => r.hourly);
 }
 
+// --- photo d'un lieu choisi librement : image principale de l'article Wikipédia du lieu, licence libre, auteur cité ---
+const NOPIC = /\.svg$|blason|armoiries|carte|map|locator|logo|drapeau|flag|plan[_ ]|situation/i;
+const strip = h => (h || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+export async function placePhoto(c) {
+  const { v } = await remember(`photo|${c.la.toFixed(3)},${c.lo.toFixed(3)}|${c.n}`, 30 * 864e5, async () => {
+    const q = new URLSearchParams({ action: "query", generator: "geosearch", ggscoord: `${c.la}|${c.lo}`, ggsradius: 10000, ggslimit: 30,
+      prop: "pageimages|coordinates", piprop: "name", pilicense: "free", format: "json", formatversion: 2, origin: "*" });
+    const P = ((await json("https://fr.wikipedia.org/w/api.php?" + q)).query?.pages || []).filter(p => p.pageimage && !NOPIC.test(p.pageimage));
+    const n = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), want = n(c.n);
+    // l'article du lieu lui-même d'abord (« Corbigny », « Corbigny (Nièvre) ») ; sinon le plus proche, qui sera nommé dans le crédit
+    const p = P.find(p => n(p.title.replace(/\s*\(.*\)$/, "")) === want) || P.sort((a, b) => a.index - b.index)[0];
+    if (!p) return null;
+    const i = new URLSearchParams({ action: "query", titles: "File:" + p.pageimage, prop: "imageinfo", iiprop: "url|extmetadata", iiurlwidth: 1600, format: "json", formatversion: 2, origin: "*" });
+    const f = (await json("https://commons.wikimedia.org/w/api.php?" + i)).query?.pages?.[0]?.imageinfo?.[0], m = f?.extmetadata || {};
+    if (!f?.thumburl) return null;
+    const own = n(p.title.replace(/\s*\(.*\)$/, "")) === want;
+    return { f: f.thumburl, page: f.descriptionurl, by: strip(m.Artist?.value).slice(0, 80) || "auteur sur Wikimedia Commons", lic: strip(m.LicenseShortName?.value) || "licence libre",
+      alt: strip(m.ImageDescription?.value).slice(0, 140) || p.title, what: own ? "" : p.title };
+  });
+  return v;
+}
+
 // --- à voir sur place : articles Wikipédia géolocalisés, les plus fournis d'abord ---
 const SEE = ["Monument", "Château", "Musée", "Aire protégée", "Édifice religieux", "Parc de loisirs", "Plage", "Zoo", "Montagne", "Jardin", "Phare", "Site archéologique"].map(x => "Infobox " + x).join("|");
 export async function sights(c) {

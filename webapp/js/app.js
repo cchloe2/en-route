@@ -3,7 +3,7 @@ import {CITIES,BASE,TAGS,MOIS,DATA,ROUTES,PHOTOS,st,save,params,hav,addPlace,lab
   CONSO,isEV,energy,co2Car,PLUGS,loadPlugs,plugBox,chargeStops,variants,picked,pickRoute,forgetPicks,stepsOf,roadOf,loadVariants,CAL,loadCalendar,busy,rush,LV,CO2,options,wxScore,computeSolo,computeGrp,abroad,crossed,ferry,vignettes,vigE,frPrice} from "./core.js";
 import {PAYS,ZONES,NATIONAL,ccOf,around as lands} from "./pays.js";
 import {T,reset,points,legs,nights,direct,addStop,tour,others,timeAt,timeline,waited,riders} from "./trip.js";
-import {places,whereAmI,roadWeather,sights,holidaysIn,lodgings} from "./live.js";
+import {places,whereAmI,roadWeather,sights,holidaysIn,lodgings,placePhoto} from "./live.js";
 import {RoadMap} from "./map.js";
 import {accountsOn,back as fromLogin,session,whoIsIt,withGoogle,byMail,signOut,pull,push,forget} from "./compte.js";
 import {LOTS,loadLots,lotsNear,parkCost,refreshFree} from "./parking.js";
@@ -66,20 +66,21 @@ function read(){
 // --- affichage ---
 const K=.688354575693754,SX=96.84931141697876;
 const xy=c=>[(c.lo+5.3)*K*SX,(51.2-c.la)*SX];
-const pic=c=>c.own?null:PHOTOS[c.n];
+const pic=c=>c.own||!PHOTOS[c.n]?c.wp||null:PHOTOS[c.n];
 // un horaire réel s'affiche à la minute ; une estimation est arrondie à 5 min
 const fT=(h,real)=>{const m=real?Math.round(h*60):Math.round(h*12)*5;return m<60?m+"\u00a0min":Math.floor(m/60)+"\u00a0h"+(m%60?"\u00a0"+String(m%60).padStart(2,"0"):"")};
 const IN={train:"en train",car:"en voiture",cov:"en covoiturage"};
 const mxReal=r=>!!r.legs.find(l=>l.h===r.mx).real;
 const wTxt=w=>w.F?`${Math.round(w.T)} °C, ${sky(w.F.code)}, ${Math.round(w.F.p)} % de risque de pluie`:`${Math.round(w.T)} °C et ${Math.round(w.R)} jours de pluie en moyenne en ${MOIS[st.mo]}`;
 const euro=(o,m)=>(m==="train"?`${Math.round(o.lo)} à ${fE(o.hi)}`:fE(o.cost)).replace(/ /g,"\u00a0");
-let LIST=[],ORIG=[],all=false,sel=null,hero=0;
+let LIST=[],ORIG=[],all=false,sel=null,hero=0,HERO=null;
 
 function setHero(c){
   const p=c&&pic(c),a=$("#hcredit"),now=$("#h"+hero);
-  a.hidden=!p;
+  if(c&&!p&&c.wp===undefined){c.wp=null;placePhoto(c).then(x=>{c.wp=x;if(x&&HERO===c)setHero(c)}).catch(()=>{})} // lieu sans photo préparée : on la cherche sur Wikipédia
+  HERO=c;a.hidden=!p;
   if(!p){now.classList.remove("on");return}
-  a.href=p.page;a.textContent=`${c.n}, photo ${p.by} (${p.lic})`;
+  a.href=p.page;a.textContent=`${p.what?p.what+(/^[aeiouyhàâéèêîôû]/i.test(c.n)?", près d’":", près de ")+c.n:c.n}, photo ${p.by} (${p.lic})`;
   if(now.dataset.c===c.n){now.classList.add("on");return}
   const nx=$("#h"+(1-hero));hero=1-hero;nx.dataset.c=c.n;
   nx.onload=()=>{if($("#h"+hero)!==nx)return;nx.classList.add("on");now.classList.remove("on")};
