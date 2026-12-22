@@ -9,6 +9,10 @@ create table if not exists public.trajets_utilisateurs (
 
 alter table public.trajets_utilisateurs enable row level security;
 
+-- Les projets récents ne donnent plus de droits par défaut : seules les personnes connectées en reçoivent, et les règles ci-dessous les limitent à leur propre ligne.
+revoke all on table public.trajets_utilisateurs from anon;
+grant select, insert, update, delete on table public.trajets_utilisateurs to authenticated;
+
 drop policy if exists "lire ses trajets" on public.trajets_utilisateurs;
 drop policy if exists "ajouter ses trajets" on public.trajets_utilisateurs;
 drop policy if exists "modifier ses trajets" on public.trajets_utilisateurs;
