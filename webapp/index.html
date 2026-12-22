@@ -17,6 +17,8 @@
 <header class="hero" id="hero">
   <img id="h0" alt=""><img id="h1" alt="">
   <a class="brand" href="./">En route</a>
+  <button type="button" class="me" id="me" aria-expanded="false" aria-controls="acc" hidden><span class="av" id="mav" aria-hidden="true"></span><span id="mel">Se connecter</span></button>
+  <div class="acc" id="acc" role="dialog" aria-label="Ton compte" hidden></div>
   <button type="button" class="install" id="inst" hidden>Installer l'application</button>
   <a class="credit" id="hcredit" target="_blank" rel="noopener" hidden></a>
   <div class="wrap"><h1>Ton compagnon de trajets et de voyages</h1><p id="lead" aria-live="polite"></p></div>
@@ -43,7 +45,7 @@
     <div class="f" data-fn="idee amis"><label for="mh">Trajet max. <output id="mho"></output></label><input type="range" id="mh" min="1" max="8" step="0.5" value="4"></div>
     <div class="f" data-fn="idee amis"><label for="bu">Budget A/R <output id="buo"></output></label><input type="range" id="bu" min="20" max="400" step="10" value="150"></div>
     <div class="f nb" data-fn="idee trajet"><label for="nb">Voyageurs</label><input type="number" id="nb" min="1" max="7" value="2"></div>
-    <div class="cta"><button type="button" class="go" id="go">Voir les destinations</button><button type="button" class="keep" id="keep" data-fn="trajet" hidden>Enregistrer pour plus tard</button><span id="kept" role="status"></span></div>
+    <div class="cta"><button type="button" class="go" id="go">Voir les destinations</button><button type="button" class="keep" id="keep" data-fn="trajet" hidden>Enregistrer pour plus tard</button><span id="kept" role="status"></span><button type="button" class="lk reset" id="reset">Réinitialiser les filtres</button></div>
   </div>
   <div class="row2">
     <fieldset data-fn="idee amis"><legend>Où ?</legend><div class="chips" id="ou">
@@ -66,7 +68,7 @@
   </div>
 </div></form>
 
-<section class="favs wrap" id="favs" hidden><h2>Tes trajets prévus</h2><p id="favn"></p><div class="acc" id="acc" hidden></div><ul class="favl" id="favl"></ul></section>
+<section class="favs wrap" id="favs" hidden><h2>Tes trajets prévus</h2><p id="favn"></p><p class="accl" id="accl" hidden><button type="button" class="lk" id="accgo">Connecte-toi</button> pour retrouver tes trajets sur tous tes appareils.</p><ul class="favl" id="favl"></ul></section>
 
 <section class="res wrap" id="res">
   <button type="button" class="back" id="back" hidden>Retour aux destinations</button>

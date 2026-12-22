@@ -1,5 +1,5 @@
 // Interface : formulaire, classement, carte de France et fiche itinéraire.
-import {CITIES,BASE,TAGS,MOIS,DATA,ROUTES,PHOTOS,st,save,params,hav,addPlace,label,WEEKENDS,weekendMonth,TODAY,LAST,iso,day,loadForecast,sky,FU,FUN,fi,FUEL,loadFuel,inBox,around,along,literPrice,net,loadRoute,tollOf,
+import {DEF,CITIES,BASE,TAGS,MOIS,DATA,ROUTES,PHOTOS,st,save,params,hav,addPlace,label,WEEKENDS,weekendMonth,TODAY,LAST,iso,day,loadForecast,sky,FU,FUN,fi,FUEL,loadFuel,inBox,around,along,literPrice,net,loadRoute,tollOf,
   CONSO,isEV,energy,co2Car,PLUGS,loadPlugs,plugBox,chargeStops,variants,picked,pickRoute,forgetPicks,stepsOf,roadOf,loadVariants,CAL,loadCalendar,busy,rush,LV,CO2,options,wxScore,computeSolo,computeGrp,abroad,crossed,ferry,vignettes,vigE,frPrice} from "./core.js";
 import {PAYS,ZONES,NATIONAL,ccOf,around as lands} from "./pays.js";
 import {T,reset,points,legs,nights,direct,addStop,tour,others,timeAt,timeline,waited,riders} from "./trip.js";
@@ -291,7 +291,7 @@ function budgetHtml(C,nt){ // le transport choisi, plus des montants que l'utili
   const {A,nb,opt}=C,cov=TM==="cov",pk=TM==="car"?parked(C):[],pe=pk.reduce((s,x)=>s+x.e,0)/nb,tp=TM==="car"?C.per:cov?opt.cov.cost:(opt.train.lo+opt.train.hi)/2,bed=nt*st.hp/(nb>1?2:1),food=(nt+1)*st.rp;
   const f=(id,lb,max,step)=>`<div class="f"><label for="${id}">${lb}</label><input type="number" id="${id}" min="0" max="${max}" step="${step}" value="${st[id]}"></div>`;
   return `<section id="bud"><h3>Budget du voyage</h3><div class="pg3">${f("nt","Nuits à l'arrivée",14,1)}${f("hp","Chambre, la nuit (€)",900,5)}${f("rp","Sur place, par jour (€)",500,5)}</div>
-    <table class="bill"><tr><td>Transport <small>${TM==="train"?"milieu de la fourchette estimée":IN[TM]+(AR?", aller-retour":", aller simple")}${TM==="car"&&A.sum?`, participation de tes passagers déduite (${fC(A.sum)})`:""}</small></td><td>${fC(tp)}</td></tr>${pk.length?`<tr><td>Parking <small>${esc(et(pk.map(x=>`${x.p[0]}, ${stayTxt(x.min)}`)))}${nb>1?`, partagé à ${nb}`:""}</small></td><td>${fC(pe)}</td></tr>`:""}<tr><td>Hébergement <small>${nt} nuit${nt>1?"s":""}${nights()?`, dont ${nights()} en étape`:""}, ${nb>1?"chambre partagée à 2":"chambre pour toi"}</small></td><td>${fC(bed)}</td></tr><tr><td>Repas et sorties <small>${nt+1} jour${nt?"s":""}</small></td><td>${fC(food)}</td></tr><tr class="tot"><td>Total par personne</td><td>${fC(tp+pe+bed+food)}</td></tr></table><p class="note">Hébergement et repas : ce sont tes montants, pas des prix relevés.</p></section>`;
+    <table class="bill"><tr><td>Transport <small>${TM==="train"?"milieu de la fourchette estimée":IN[TM]+(AR?", aller-retour":", aller simple")}${TM==="car"&&A.sum?`, participation de tes passagers déduite (${fC(A.sum)})`:""}</small></td><td>${fC(tp)}</td></tr>${pk.length?`<tr><td>Parking <small>${esc(et(pk.map(x=>`${x.p[0]}, ${stayTxt(x.min)}`)))}${nb>1?`, partagé à ${nb}`:""}</small></td><td>${fC(pe)}</td></tr>`:""}${bed?`<tr><td>Hébergement <small>${nt} nuit${nt>1?"s":""}${nights()?`, dont ${nights()} en étape`:""}, ${nb>1?"chambre partagée à 2":"chambre pour toi"}</small></td><td>${fC(bed)}</td></tr>`:""}${food?`<tr><td>Repas et sorties <small>${nt+1} jour${nt?"s":""}</small></td><td>${fC(food)}</td></tr>`:""}<tr class="tot"><td>Total par personne</td><td>${fC(tp+pe+bed+food)}</td></tr></table><p class="note">${bed||food?"Hébergement et dépenses sur place : ce sont tes montants, pas des prix relevés.":"Ajoute le prix d'une chambre ou tes dépenses sur place, si tu veux le budget complet du voyage."}</p></section>`;
 }
 // parkings : où se garer, combien, et ce qu'il reste comme places
 const stayTxt=m=>m<1440?mins(m):m===1440?"24 h":`${Math.round(m/1440)} jours`;
@@ -399,7 +399,7 @@ function hebHtml(d,nb,dd,nt){
   const one=x=>{const j=L.indexOf(x),u=x.o,dist=x.km<1?Math.max(50,Math.round(x.km*20)*50)+" m":fK(x.km);
     return `<li${HEB.on===j?' class="on"':""}><span><b><a target="_blank" rel="noopener" href="${esc(u)}" title="Fiche OpenStreetMap : site web et téléphone quand ils sont connus">${esc(x.n)}</a></b><small>${HK[x.k]||"Hébergement"}, à ${dist} ${d.own?"de l'arrivée":"du centre"}</small>${x.a?`<small>${esc(x.a)}</small>`:""}</span><span class="px"><button type="button" class="lk" data-hm="${j}" aria-label="Voir ${esc(x.n)} sur la carte">Carte</button></span></li>`};
   return `<section id="heb">${h}${L.length?`${seg}<ul class="chg lodge">${V.map(one).join("")}</ul>${M.length>V.length?`<div class="row noprint"><button type="button" class="lk" data-do="hebmore">Voir ${Math.min(20,M.length-V.length)} de plus (${M.length-V.length} en tout)</button></div>`:""}`:`<p class="facts">Aucun hébergement connu dans OpenStreetMap ${d.own?"autour de ton arrivée":`autour ${deN(esc(d.n))}`}.</p>`}
-    ${book}<p class="note">Adresses tirées d'OpenStreetMap, sans prix ni disponibilités. Clique sur un nom pour voir son site ou son téléphone quand ils sont connus. Ton budget compte ${fE(st.hp)} la nuit, réglable dans Coûts.</p></section>`;
+    ${book}<p class="note">Adresses tirées d'OpenStreetMap, sans prix ni disponibilités. Clique sur un nom pour voir son site ou son téléphone quand ils sont connus. ${st.hp?`Ton budget compte ${fE(st.hp)} la nuit, réglable dans Coûts.`:"Indique le prix d'une chambre dans Coûts pour l'ajouter au budget."}</p></section>`;
 }
 async function findBeds(d){
   HEB={i:d.i,st:"load",f:"all",n:10};renderTrip();
@@ -489,7 +489,7 @@ async function fillSky(S,R,H0,t0,dd){
 async function fillSights(d){
   const el=$("#see");if(!el)return;
   try{const L=await sights(d);if(!el.isConnected||CITIES[trip]!==d)return;VIEW.see=L;
-    if(L.length){el.hidden=false;el.innerHTML=`<h3>À voir sur place</h3><ul class="see2">${L.map(x=>`<li><a target="_blank" rel="noopener" href="${esc(wiki(x.t))}">${esc(x.t)}</a><small>${esc(cap(x.d))}${x.d?", ":""}à ${fK(Math.max(.1,hav(d,x)))} du centre</small></li>`).join("")}</ul><p class="note">D'après les articles de Wikipédia situés à moins de 12 km.</p>`}
+    if(L.length){el.hidden=false;el.innerHTML=`<h3>À voir sur place</h3><ul class="see3">${L.map(x=>`<li><a target="_blank" rel="noopener" href="${esc(wiki(x.t))}"><span class="im">${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy">`:`<svg viewBox="0 0 24 24" aria-hidden="true">${PI.place}</svg>`}</span><span class="tx"><b>${esc(x.t)}</b><small>${esc(cap(x.d))}</small><em><svg viewBox="0 0 24 24" aria-hidden="true">${PI.place}</svg>à ${fK(Math.max(.1,hav(d,x)))} du centre</em></span></a></li>`).join("")}</ul><p class="note">D'après les articles de Wikipédia situés à moins de 12 km, avec leur photo principale (licences libres, auteurs sur chaque article).</p>`}
   }catch{}
 }
 async function fetchRoute(){ // charge le tracé de chaque partie, et en même temps les autres routes possibles
@@ -517,7 +517,7 @@ function load(f){ // remet les étapes et les passagers d'un trajet enregistré
   if(f.dt!==undefined){DD=f.dt&&f.dt>=iso(TODAY)?f.dt:null;AR=f.ar;if(f.hd)st.hd=f.hd;if(f.nb){st.nb=f.nb;$("#nb").value=f.nb}}
 }
 // --- compte facultatif : les trajets enregistrés suivent la personne sur tous ses appareils ---
-const ACC={st:"",at:0,msg:fromLogin?.err?"La connexion n'a pas abouti : "+fromLogin.err:"",mail:false,sent:""};
+const ACC={open:false,st:"",at:0,msg:fromLogin?.err?"La connexion n'a pas abouti : "+fromLogin.err:"",mail:false,sent:""};
 const keepFav=()=>{st.favAt=Date.now();save();if(session())push(st.fav).then(()=>{ACC.st="ok";ACC.at=Date.now();accUi()},e=>{ACC.st="err";ACC.msg=e.message;accUi()})};
 async function syncFavs(){
   const s=session();if(!s?.u)return;ACC.st="sync";accUi();
@@ -533,7 +533,11 @@ async function syncFavs(){
   accUi();trip===null?favs():render();
 }
 function accUi(){
-  const el=$("#acc");if(!el)return;el.hidden=!accountsOn;if(!accountsOn)return;const s=session(),msg=ACC.msg?`<p class="note ko" role="alert">${esc(ACC.msg)}</p>`:"";
+  const el=$("#acc");if(!el)return;const s=session(),me=$("#me");
+  me.hidden=!accountsOn;el.hidden=!accountsOn||!ACC.open;me.setAttribute("aria-expanded",String(!el.hidden));$("#accl").hidden=!accountsOn||!!s;if(!accountsOn)return;
+  const who=s?.u?.nom||s?.u?.mail||"";$("#mel").textContent=s?(who.split(/[ @]/)[0]||"Mon compte"):"Se connecter";me.classList.toggle("in",!!s);
+  $("#mav").innerHTML=s?esc((who.trim()[0]||"?").toUpperCase()):'<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>';
+  const msg=ACC.msg?`<p class="note ko" role="alert">${esc(ACC.msg)}</p>`:"";
   if(!s){el.innerHTML=`<div class="acct"><span class="av" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></span><p><b>Retrouve tes trajets sur tous tes appareils</b><small>Compte gratuit. Sans compte, ils restent sur cet appareil.</small></p></div>
     <div class="accb"><button type="button" class="acc1" data-acc="google"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.3-.2-1.9H12v3.6h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.2Z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1A10 10 0 0 0 2 12c0 1.6.4 3.2 1.1 4.6L6.4 14Z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10c.8-2.3 3-4.1 5.6-4.1Z"/></svg>Continuer avec Google</button>
     ${ACC.mail?`<form class="accm" id="accm"><input type="email" id="accmail" required autocomplete="email" placeholder="ton@adresse.fr" aria-label="Ton adresse e-mail"><button type="submit">Recevoir le lien</button></form>`:`<button type="button" data-acc="mail">Avec mon e-mail</button>`}</div>
@@ -550,6 +554,10 @@ $("#acc")?.addEventListener("click",async e=>{
   if(k==="del"){if(!confirm("Supprimer ton compte et les trajets qui y sont enregistrés ? C'est définitif. Une copie reste sur cet appareil."))return;
     try{await forget();st.favUser=null;save();ACC.st="";accUi();favs()}catch(x){ACC.msg="Suppression impossible pour l'instant : "+x.message;accUi()}}
 });
+$("#me").addEventListener("click",()=>{ACC.open=!ACC.open;accUi();if(ACC.open)$("#acc button")?.focus()});
+$("#accgo").addEventListener("click",()=>{ACC.open=true;accUi();scrollTo({top:0,behavior:"smooth"});$("#acc button")?.focus({preventScroll:true})});
+document.addEventListener("click",e=>{if(ACC.open&&!e.composedPath().some(n=>n.id==="acc"||n.id==="me"||n.id==="accgo")){ACC.open=false;accUi()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&ACC.open){ACC.open=false;accUi();$("#me").focus()}});
 $("#acc")?.addEventListener("submit",async e=>{
   e.preventDefault();const m=$("#accmail").value.trim();if(!m)return;
   try{await byMail(m);ACC.sent=m;ACC.mail=false}catch(x){ACC.msg="Envoi impossible : "+x.message}accUi();
@@ -823,6 +831,10 @@ $("#keep").addEventListener("click",()=>{
   $("#kept").textContent=`${i<0?"Enregistré":"Mis à jour"} : ${o.n} → ${d.n}${DD?`, ${day(DD)}`:", sans date pour l'instant"}.`;
 });
 $("#more").addEventListener("click",()=>{all=true;cards()});
+$("#reset").addEventListener("click",()=>{ // repart des réglages d'origine ; on garde les trajets enregistrés, les lieux, le départ et l'usage choisi
+  const keep={fav:st.fav,own:st.own,base:st.base,favAt:st.favAt,favUser:st.favUser,dep:st.dep,fn:st.fn,tab:st.tab};
+  Object.assign(st,JSON.parse(JSON.stringify(DEF)),keep);save();history.replaceState(null,"",location.pathname+location.search);location.reload();
+});
 $("#cards").addEventListener("pointerover",e=>{const c=e.target.closest(".c");if(c)pick(+c.dataset.c)});
 $("#cards").addEventListener("pointerleave",()=>pick(null));
 $("#pins").addEventListener("pointerover",e=>{const p=e.target.closest("[data-c]");if(p)pick(+p.dataset.c)});
@@ -846,7 +858,7 @@ function sources(){const M=DATA.meta;$("#src").textContent=`Sources : itinérair
 fillCities();
 if(FRESH&&st.fn==="idee"&&location.hash.includes("vers="))setFn("trajet"); // lien partagé : on arrive sur le trajet
 if(!location.hash||!readUrl())render();
-if(session())whoIsIt().then(s=>{if(s){syncFavs();if(fromLogin?.ok){if(st.fn!=="trajet"&&trip===null){setFn("trajet");render()}$("#favs").scrollIntoView({behavior:"smooth"})}}else accUi()});else accUi();
+if(session())whoIsIt().then(s=>{if(s){syncFavs();if(fromLogin?.ok){ACC.open=true;accUi();if(st.fn!=="trajet"&&trip===null){setFn("trajet");render()}}}else accUi()});else accUi();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&session()?.u&&Date.now()-ACC.at>6e4)syncFavs()}); // trajets changés sur un autre appareil
 addEventListener("popstate",readUrl);
 new ResizeObserver(()=>{if(trip===null)drawMap()}).observe($("#map"));

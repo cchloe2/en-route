@@ -170,11 +170,11 @@ export async function placePhoto(c) {
 // --- à voir sur place : articles Wikipédia géolocalisés, les plus fournis d'abord ---
 const SEE = ["Monument", "Château", "Musée", "Aire protégée", "Édifice religieux", "Parc de loisirs", "Plage", "Zoo", "Montagne", "Jardin", "Phare", "Site archéologique"].map(x => "Infobox " + x).join("|");
 export async function sights(c) {
-  const { v } = await remember(`voir|${c.la},${c.lo}`, 7 * 864e5, async () => {
+  const { v } = await remember(`voir2|${c.la},${c.lo}`, 7 * 864e5, async () => {
     const q = new URLSearchParams({ action: "query", generator: "search", gsrsearch: `nearcoord:12km,${c.la},${c.lo} hastemplate:"${SEE}"`, gsrsort: "incoming_links_desc", gsrlimit: 50,
-      prop: "description|coordinates|info", colimit: 50, format: "json", formatversion: 2, origin: "*" });
+      prop: "description|coordinates|info|pageimages", piprop: "thumbnail", pithumbsize: 480, pilimit: 50, colimit: 50, format: "json", formatversion: 2, origin: "*" });
     return ((await json("https://fr.wikipedia.org/w/api.php?" + q)).query?.pages || []).filter(p => p.coordinates && !/prison|préfecture|hôpital|hospitalier|lycée|séminaire|caserne/i.test(p.title + " " + (p.description || "")))
-      .sort((a, b) => b.length - a.length).slice(0, 8).map(p => ({ t: p.title, d: p.description || "", la: p.coordinates[0].lat, lo: p.coordinates[0].lon }));
+      .sort((a, b) => b.length - a.length).slice(0, 8).map(p => ({ t: p.title, d: p.description || "", la: p.coordinates[0].lat, lo: p.coordinates[0].lon, img: p.thumbnail && !/\.svg/i.test(p.thumbnail.source) ? p.thumbnail.source : "" }));
   });
   return v;
 }
