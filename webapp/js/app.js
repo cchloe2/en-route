@@ -369,13 +369,23 @@ const PL={sum:"Résumé",dep:"Départ",route:"Route",cout:"Coûts",place:"Sur pl
   place:'<path d="M12 21s-6.5-5.4-6.5-10.8a6.5 6.5 0 0 1 13 0C18.5 15.6 12 21 12 21Z"/><circle cx="12" cy="10.2" r="2.3"/>'};
 let PANE="sum";
 function panes(PN,SUB={}){const K=Object.keys(PN).filter(k=>PN[k]);if(!K.includes(PANE))PANE="sum";
-  return `<div class="ptabs noprint" role="tablist" aria-label="Parties de la fiche">${K.map(k=>`<button type="button" role="tab" id="pt-${k}" aria-controls="pn-${k}" data-pane="${k}" aria-selected="${k===PANE}" tabindex="${k===PANE?0:-1}"><svg class="pi" viewBox="0 0 24 24" aria-hidden="true">${PI[k]}</svg><span><b>${PL[k]}</b>${SUB[k]?`<small>${SUB[k]}</small>`:""}</span></button>`).join("")}</div>`
+  return `<div class="ptabs noprint" role="tablist" aria-label="Parties de la fiche"><i class="pk" aria-hidden="true"></i>${K.map(k=>`<button type="button" role="tab" id="pt-${k}" aria-controls="pn-${k}" data-pane="${k}" aria-selected="${k===PANE}" tabindex="${k===PANE?0:-1}"><svg class="pi" viewBox="0 0 24 24" aria-hidden="true">${PI[k]}</svg><span><b>${PL[k]}</b>${SUB[k]?`<small>${SUB[k]}</small>`:""}</span></button>`).join("")}</div>`
     +K.map((k,i)=>`<div class="pn" id="pn-${k}" role="tabpanel" aria-labelledby="pt-${k}"${k===PANE?"":" hidden"}>${PN[k]}${K[i+1]?`<div class="nextp noprint"><button type="button" data-pane="${K[i+1]}">Ensuite : ${PL[K[i+1]].toLowerCase()} →</button></div>`:""}</div>`).join("");
 }
+const CALM=matchMedia("(prefers-reduced-motion: reduce)");
+let PKW=0; // largeur de la barre d'onglets, pour ne recaler la pastille que si elle change
+function pill(move){ // la pastille de l'onglet ouvert glisse d'un onglet à l'autre (transition CSS)
+  const bar=$("#trip .ptabs"),b=bar?.querySelector("[aria-selected=true]"),k=bar?.querySelector(".pk");if(!b||!k||!b.offsetWidth)return;PKW=bar.offsetWidth;
+  if(!move||CALM.matches)k.style.transition="none";
+  k.style.width=b.offsetWidth+"px";k.style.height=b.offsetHeight+"px";k.style.transform=`translate(${b.offsetLeft}px,${b.offsetTop}px)`;
+  if(!move||CALM.matches){k.getBoundingClientRect();k.style.transition=""}
+}
+new ResizeObserver(()=>{const w=$("#trip .ptabs")?.offsetWidth||0;if(w&&w!==PKW)pill(false)}).observe(document.documentElement);
 function showPane(k,focus){
-  PANE=k;$$("#trip .ptabs button").forEach(b=>{const on=b.dataset.pane===k;b.setAttribute("aria-selected",on);b.tabIndex=on?0:-1});$$("#trip .pn").forEach(p=>p.hidden=p.id!=="pn-"+k);
+  const was=PANE;PANE=k;$$("#trip .ptabs button").forEach(b=>{const on=b.dataset.pane===k;b.setAttribute("aria-selected",on);b.tabIndex=on?0:-1});$$("#trip .pn").forEach(p=>p.hidden=p.id!=="pn-"+k);
   const bar=$("#trip .ptabs"),pn=$("#pn-"+k);
   if(bar&&pn){const want=(parseFloat(getComputedStyle(bar).top)||0)+bar.offsetHeight+12,y=pn.getBoundingClientRect().top;if(y<want)scrollBy({top:y-want,behavior:"instant"})}
+  pill(true);if(was!==k&&pn&&!CALM.matches)pn.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:260,easing:"cubic-bezier(.2,.7,.2,1)"});
   if(focus)$("#pt-"+k)?.focus({preventScroll:true});
 }
 const tilesHtml=L=>`<div class="sum2">${L.filter(Boolean).map(([p,lb,v,x,id])=>`<${p?`button type="button" data-pane="${p}"`:"div"}${id?` id="${id}"`:""}><span>${lb}</span><b>${v}</b><small>${x}</small></${p?"button":"div"}>`).join("")}</div>`;
@@ -474,7 +484,7 @@ function renderTrip(){
   const isFav=favAt(o,d)>=0;
   const acts=`<div class="acts noprint"><button type="button" data-do="fav" aria-pressed="${isFav}">${isFav?"Enregistré":"Enregistrer pour plus tard"}</button><button type="button" data-do="share">Partager</button><button type="button" data-do="print">Imprimer</button><span id="said" role="status"></span></div>`;
   const sk=[o.i,d.i,dd,st.hd,S.length,H.map(h=>h.min)].join("|"),old=$("#sky"),kept=old?.dataset.k===sk?old.innerHTML:"",was=$("#best")?.innerHTML||"",tbw=$("#tbest")?.innerHTML||"",openF=$(".fees")?.open; // la météo déjà affichée reste en place si rien n'a bougé
-  $("#trip").innerHTML=tabs0+tabs+acts+body;
+  $("#trip").innerHTML=tabs0+tabs+acts+body;pill(false);
   const V=TM==="train"?[]:legs(o,d).flatMap(([a,b],i)=>variants(a,b).filter(v=>v.id!==picked(a,b)).map(v=>({id:v.id,leg:i,S:stepsOf(v),h:roadOf(a,b,v).h})));
   VIEW={o,d,P,S:TM==="train"?[]:S,W:TM==="car"?W:[],V,E:TM==="car"&&PLAN?PLAN.out:[],see:VIEW&&VIEW.d===d?VIEW.see:null,heb:HEB&&HEB.i===d.i&&HEB.L||null,bed:bedOf(d)};
   drawMap();fillSights(d);
@@ -884,6 +894,11 @@ const fuel=()=>loadFuel().then(()=>{ONKEY=null;render()}).catch(()=>{if(!isEV())
 loadCalendar().then(()=>{busyNote();if(trip!==null)renderTrip()}).catch(()=>{});
 fuel();loadForecast().then(()=>render()).catch(()=>{});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&FUEL&&Date.now()-FUEL.at>30*6e4)fuel()}); // prix rafraîchis au retour sur l'application
+if(!CALM.matches&&"IntersectionObserver" in window){ // apparition douce des blocs plus bas dans la page, une seule fois
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("shown");io.unobserve(e.target)}}),{rootMargin:"0px 0px -6% 0px"});
+  $$(".resh, #couts .wrap>div, #favs>h2, #favs>p, footer .wrap>*").forEach(el=>{if(el.getBoundingClientRect().top>innerHeight){el.classList.add("rv");el.style.setProperty("--d",[...el.parentNode.children].indexOf(el)%3*90+"ms");io.observe(el)}});
+  let q=0;addEventListener("scroll",()=>{if(!q)q=requestAnimationFrame(()=>{q=0;$$(".rv:not(.shown)").forEach(el=>{if(el.getBoundingClientRect().top<innerHeight){el.classList.add("shown");io.unobserve(el)}})})},{passive:true}); // si on saute plus bas d'un coup
+}
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 let ask=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();ask=e;$("#inst").hidden=false});
 $("#inst").addEventListener("click",async()=>{await ask?.prompt();$("#inst").hidden=true});

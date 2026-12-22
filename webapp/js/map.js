@@ -70,11 +70,18 @@ export class RoadMap {
     this.svg.innerHTML = list.map(l => `<path class="${l.c}" d="M${l.p.map(p => { const [x, y] = world(p); return ((x - this.base[0]) * 4096).toFixed(2) + " " + ((y - this.base[1]) * 4096).toFixed(2) }).join("L")}"/>`).join("");
     this.drawIn();
   }
+  /** le repère d'arrivée tombe à la fin du tracé, avec un petit rebond */
+  drop() {
+    const e = this.marks.querySelector(".from.to"); if (!e || !this.t0 || !e.animate) return;
+    const at = this.t0 + 1350 - performance.now(); if (at < -700) return;
+    e.animate([{ transform: "translateY(-46px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1, offset: .55 }, { transform: "translateY(-9px)", offset: .75 }, { transform: "translateY(0)" }],
+      { duration: 650, delay: at, easing: "cubic-bezier(.3,.6,.4,1)", fill: "backwards" });
+  }
   /** un nouveau trajet se dessine du départ à l'arrivée ; un simple rafraîchissement reprend l'animation là où elle en était */
   drawIn() {
     const u = this.svg.querySelector(".u"); if (!u || !u.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const e = u.getAttribute("d").split("L").pop().split(" ").map(Number), key = [this.base[0] * 4096, this.base[1] * 4096, e[0], e[1]].map(Math.round).join(), D = 1500; // départ et arrivée, à 10 km près
-    if (key !== this.key) { this.key = key; this.t0 = performance.now() }
+    if (key !== this.key) { this.key = key; this.t0 = performance.now(); this.drop() }
     const past = performance.now() - this.t0; if (past >= D + 600) return;
     const go = (p, from, len, o) => { p.setAttribute("pathLength", "1"); p.style.strokeDasharray = "1 1";
       p.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: Math.max(1, len), delay: from - past, easing: "linear", fill: "both", ...o })
@@ -98,7 +105,7 @@ export class RoadMap {
     for (const [id, i] of this.tiles) { const [z, x, y] = id.split("/").map(Number), t = k / 2 ** z * SIZE; i.style.cssText = `width:${t + .6}px;height:${t + .6}px;transform:translate3d(${x * t + ox}px,${y * t + oy}px,0);z-index:${z === iz ? 2 : 1}` }
     this.clean();
     const v = 4096 / k; this.svg.setAttribute("viewBox", `${(this.c[0] - this.base[0]) * 4096 - W / 2 * v} ${(this.c[1] - this.base[1]) * 4096 - H / 2 * v} ${W * v} ${H * v}`);
-    if (settled || !this.mk || Math.abs(this.mk.z - this.z) > .25) { this.mk = { z: this.z, c: this.c }; this.marks.style.transform = ""; this.layout(this) }
+    if (settled || !this.mk || Math.abs(this.mk.z - this.z) > .25) { this.mk = { z: this.z, c: this.c }; this.marks.style.transform = ""; this.layout(this); this.drop() }
     else { const d = [(this.mk.c[0] - this.c[0]) * k, (this.mk.c[1] - this.c[1]) * k], r = k / 2 ** this.mk.z; this.marks.style.transform = `translate(${d[0]}px,${d[1]}px) scale(${r})` }
   }
   clean() { // les anciennes tuiles restent dessous tant que les nouvelles chargent
