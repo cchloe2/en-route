@@ -454,3 +454,5 @@ h2{letter-spacing:-.035em}
 .hero .brand img{position:static;inset:auto;opacity:1;flex:none;width:36px;height:36px;animation:none}
 footer .fb img{flex:none;width:44px;height:44px}
 @media(max-width:760px){.hero .brand img{width:30px;height:30px}}
+.ptabs button{min-width:0;overflow:hidden}.ptabs button>span{min-width:0}.ptabs b{overflow:hidden;text-overflow:ellipsis}
+@media(min-width:761px) and (max-width:1180px){.ptabs .pi{display:none}.ptabs button{justify-content:center;text-align:center;padding-inline:6px}}

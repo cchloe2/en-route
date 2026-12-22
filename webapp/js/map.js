@@ -68,6 +68,21 @@ export class RoadMap {
   lines(list) {
     const first = list[0]?.p[0]; this.base = first ? world(first) : this.c;
     this.svg.innerHTML = list.map(l => `<path class="${l.c}" d="M${l.p.map(p => { const [x, y] = world(p); return ((x - this.base[0]) * 4096).toFixed(2) + " " + ((y - this.base[1]) * 4096).toFixed(2) }).join("L")}"/>`).join("");
+    this.drawIn();
+  }
+  /** un nouveau trajet se dessine du départ à l'arrivée ; un simple rafraîchissement reprend l'animation là où elle en était */
+  drawIn() {
+    const u = this.svg.querySelector(".u"); if (!u || !u.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const e = u.getAttribute("d").split("L").pop().split(" ").map(Number), key = [this.base[0] * 4096, this.base[1] * 4096, e[0], e[1]].map(Math.round).join(), D = 1500; // départ et arrivée, à 10 km près
+    if (key !== this.key) { this.key = key; this.t0 = performance.now() }
+    const past = performance.now() - this.t0; if (past >= D + 600) return;
+    const go = (p, from, len, o) => { p.setAttribute("pathLength", "1"); p.style.strokeDasharray = "1 1";
+      p.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: Math.max(1, len), delay: from - past, easing: "linear", fill: "both", ...o })
+        .finished.then(() => { p.style.strokeDasharray = ""; p.removeAttribute("pathLength") }, () => {}) };
+    const R = [...this.svg.querySelectorAll(".r")], L = R.map(p => p.getTotalLength()), T = L.reduce((a, b) => a + b, 0) || 1, ease = t => 1 - (1 - t) ** 2.2; // départ franc, arrivée en douceur
+    let acc = 0; R.forEach((p, i) => { const a = ease(acc / T) * D, b = ease((acc += L[i]) / T) * D; go(p, a, b - a) });
+    go(u, 0, D, { easing: `linear(${Array.from({ length: 21 }, (_, i) => ease(i / 20).toFixed(3)).join(",")})` }); // même rythme que les tronçons
+    for (const v of this.svg.querySelectorAll(".v")) v.animate([{ opacity: 0 }, { opacity: .75 }], { duration: 500, delay: D - past, fill: "backwards" });
   }
   px(c) { const [x, y] = world(c), k = 2 ** this.z; return [(x - this.c[0]) * k + this.el.clientWidth / 2, (y - this.c[1]) * k + this.el.clientHeight / 2] }
   bounds() { const k = 2 ** this.z, w = this.el.clientWidth / 2 / k, h = this.el.clientHeight / 2 / k, a = unworld([this.c[0] - w, this.c[1] + h]), b = unworld([this.c[0] + w, this.c[1] - h]); return { s: a.la, w: a.lo, n: b.la, e: b.lo } }
